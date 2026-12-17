@@ -1,0 +1,3 @@
+# Installed into the Lambda layer (Linux x86_64 wheels, Python 3.12) by infra/lambda_build.py.
+anthropic[bedrock]>=2.22,<3
+tzdata>=2024.1
