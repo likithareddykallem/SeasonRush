@@ -10,6 +10,7 @@ from collections import defaultdict
 from pathlib import Path
 
 import _bootstrap  # noqa: F401
+import anthropic
 from seasonrush.extract import ExtractionError, extract_order, make_client
 from seasonrush.seed import DEMO_TODAY, demo_shop
 
@@ -63,14 +64,17 @@ def main() -> int:
                 f"skip {exp_path.stem}: only .txt samples are scored here (add audio via ingest_local first)"
             )
             continue
-        exp = json.loads(exp_path.read_text())
+        exp = json.loads(exp_path.read_text(encoding="utf-8"))
         try:
             draft = extract_order(
-                client, shop=shop, today=DEMO_TODAY, text=sample.read_text(), kind="text"
+                client, shop=shop, today=DEMO_TODAY, text=sample.read_text(encoding="utf-8"), kind="text"
             )
         except ExtractionError as e:
             print(f"✗ {exp_path.stem}: {e}")
             continue
+        except (anthropic.APIStatusError, anthropic.APIConnectionError) as e:
+            print(f"Bedrock call failed: {e}. Run scripts/smoke_bedrock.py first.")
+            return 1
         res = score(draft, exp)
         for k, v in res.items():
             totals[k].append(v)
