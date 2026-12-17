@@ -99,7 +99,13 @@ def verdict_for(deps: Deps, draft: dict, order_id: str, delivery: str | None = N
     shop = ensure_shop(deps.store)
     others = [o for o in orders_of(deps.store.list_records()) if o.id != order_id]
     v = check_new_order(shop, others, conv.order, deps.today())
-    return {**v.to_dict(), "text": explain(v), "missing": []}
+    names = {o.id: o.customer for o in others}
+    return {
+        **v.to_dict(),
+        "newly_late_names": [names.get(i, i) for i in v.newly_late],  # tailors know names, not ids
+        "text": explain(v),
+        "missing": [],
+    }
 
 
 def step_check(deps: Deps, state: dict) -> dict:

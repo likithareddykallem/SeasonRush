@@ -50,6 +50,7 @@ def test_text_ingest_to_confirm_demo_story():
     v = rec["verdict"]
     assert v["fits"] is False and v["suggested_date"] == "2026-12-25"
     assert "Offer 25 Dec" in v["text"]
+    assert v["newly_late_names"] == ["Keerthi"]
 
     # what-if for the 25th
     code, b = call(deps, "POST /check", {"orderId": oid, "delivery_date": "2026-12-25"})
