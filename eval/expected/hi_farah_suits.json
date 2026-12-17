@@ -1,0 +1,4 @@
+{"customer_name": "Farah", "phone": null, "language": "hi",
+ "items": ["salwar_suit", "salwar_suit"],
+ "measurements": {"bust": 36, "waist": 30, "length": 42},
+ "delivery_date": "2026-12-28", "trial_date": null, "price": null, "advance_paid": 1000}

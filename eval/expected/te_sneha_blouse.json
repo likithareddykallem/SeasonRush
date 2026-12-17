@@ -1,0 +1,4 @@
+{"customer_name": "Sneha", "phone": "9876543210", "language": "te",
+ "items": ["designer_blouse"],
+ "measurements": {"bust": 34, "waist": 28, "shoulder": 14, "sleeve": 11},
+ "delivery_date": "2026-12-22", "trial_date": null, "price": 1800, "advance_paid": 500}
