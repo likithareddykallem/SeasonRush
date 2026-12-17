@@ -98,8 +98,9 @@ export function NewOrder({ lang, shop, incoming, onConsumed, onError }: Props) {
       r.ondataavailable = (e) => e.data.size && chunks.current.push(e.data);
       r.onstop = () => {
         stream.getTracks().forEach((tr) => tr.stop());
+        // Chrome records webm, iPhone Safari records mp4: the file extension comes from the type.
         const blob = new Blob(chunks.current, { type: (r.mimeType || "audio/webm").split(";")[0] });
-        start(() => api.ingestFile(blob, "recording.webm"));
+        start(() => api.ingestFile(blob, "recording"));
       };
       r.start();
       recorder.current = r;
