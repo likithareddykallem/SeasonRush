@@ -10,16 +10,25 @@ Built for WeMakeDevs **Winter Hacks** (Dec 17–20, 2026) on AWS with Claude on 
 
 ## Status
 
-| Feature | Day 1 |
+| Feature | Status |
 |---|---|
 | ⭐ "Can I take this order?" engine (EDF plan, earliest safe date, who-to-move suggestion) | ✅ done, tested |
-| ⭐ Season Pulse: hours you can still promise per delivery date (proven consistent with the check) | ✅ logic |
-| ⭐ Extraction with a proof quote per field + automatic flags for anything not in the message | ✅ code, needs Bedrock run |
-| Voice notes (Transcribe, Telugu/Hindi/English auto-detect) and photos (Claude vision) | ✅ code, needs AWS run |
-| Today's list, money to collect, WhatsApp links | ✅ logic |
-| Inbox bucket (30-day expiry) + DynamoDB tables (CDK) | ✅ synthesizes, needs deploy |
-| Accuracy eval script + 4 starter samples | ✅ needs Bedrock run |
-| API, Step Functions pipeline, web app, morning audio | Day 2–3 |
+| ⭐ Season Pulse: hours you can still promise per delivery date (proven consistent with the check) | ✅ logic (screen on Day 3) |
+| ⭐ Extraction with a proof quote per field + automatic flags for anything not in the message | ✅ code, needs a Bedrock run |
+| Voice notes (Transcribe, Telugu/Hindi/English auto-detect) and photos (Claude vision) | ✅ code, needs an AWS run |
+| **Day 2:** HTTP API + IngestWorkflow (Step Functions: Transcribe → Claude → capacity check) | ✅ tested locally + synth, needs deploy |
+| **Day 2:** phone app (PWA): Share from WhatsApp, record, upload, draft card with 🔍 quotes, verdict banner, "Offer 25 Dec", WhatsApp reply, confirm | ✅ tested in a browser, needs a real Android phone |
+| Today's list, money to collect, WhatsApp links | ✅ logic (screens on Day 3) |
+| Morning audio plan, notify customer, Season Pulse screen | Day 3 |
+
+```
+Phone (PWA on CloudFront) ──Share/record──▶ POST /uploads ─▶ presigned PUT to S3 inbox/
+        │                                   POST /ingest ──▶ Step Functions IngestWorkflow
+        │ polls GET /orders/{id}                               ├─ voice? Transcribe (te/hi/en auto)
+        ▼                                                      ├─ Extract: Claude on Bedrock (quotes per field)
+  draft card + verdict  ◀── DynamoDB (Orders, Shops) ◀────────└─ Check: capacity engine (plain Python)
+  POST /check (other date) · POST /orders/{id}/confirm
+```
 
 ## Setup
 
@@ -43,31 +52,50 @@ python scripts/what_if.py --pulse
 python scripts/what_if.py --item lehenga --date 2026-12-28
 ```
 
-## Day 1: what you need to do
+## Day 1 + Day 2: what you need to do
 
-1. **Talk to 1–2 tailors (most important).** Use the 6 questions in `PLAN.md` §0. Get real hours per item and put them in `backend/seasonrush/catalog.py`. Ask for 2–3 voice notes or measurement-slip photos you can test with, with permission. Save them in `eval/private/` (not committed).
-2. **Bedrock model access:** AWS console → Amazon Bedrock → Model access → request **Claude Opus 5.5** and **Claude Sonnet 5.5**.
-3. **Smoke test:**
-   ```bash
-   python scripts/smoke_bedrock.py
-   ```
-   You want `WORKS anthropic.claude-opus-5-5`. If only Sonnet works: set `EXTRACT_MODEL=anthropic.claude-sonnet-5-5`. Try `BEDROCK_REGION=ap-south-1` if you want Mumbai.
-4. **Extraction on text (Milestone 1a):**
-   ```bash
-   python scripts/ingest_local.py eval/samples/te_sneha_blouse.txt
-   ```
-   Expected: a draft order with a 🔍 quote per field, then *"Not by 22 Dec … Offer 25 Dec"*.
-5. **Accuracy baseline:**
-   ```bash
-   python scripts/eval_extraction.py
-   ```
-6. **Deploy storage, then a real voice note (Milestone 1b):**
-   ```bash
-   cd infra && npx aws-cdk@2 bootstrap && npx aws-cdk@2 deploy SeasonRushStack && cd ..
-   python scripts/ingest_local.py eval/private/<voice-note>.opus
-   ```
-   On Windows, set the region first: `$env:SEASONRUSH_REGION="ap-south-1"` (PowerShell).
-7. **Send me the output** of steps 3–6 (especially anything marked ⚠️ or ✗) so Day 2 starts from real results.
+Run these on your laptop in `C:\Users\Kalle\Desktop\SeasonRush` with the venv active (`.venv\Scripts\Activate.ps1`). If you cloned on Day 1, run `git pull` first.
+
+**A. Talk to 1–2 tailors (most important, do it first).** Use the 6 questions in `PLAN.md` §0. Put their real hours per item in `backend/seasonrush/catalog.py`. Ask for 2–3 voice notes or measurement-slip photos you may test with; save them in `eval/private/` (never committed). Ask if you may film them for 20 seconds on Dec 20.
+
+**B. Try the whole app with no AWS (5 minutes).** Two terminals:
+```powershell
+python scripts/dev_server.py --fake
+```
+```powershell
+cd web; npm install; npm run dev
+```
+Open the address Vite prints (http://localhost:5173), tap ⌨️, paste any message, and you should get *"Not by 22 Dec … Offer 25 Dec"*. Tap Offer, then Confirm. (`--fake` returns a canned order; drop `--fake` to use real Claude once step C works.)
+
+**C. Bedrock.** AWS console → Amazon Bedrock → Model access → request **Claude Opus 5.5** and **Claude Sonnet 5.5**. Then:
+```powershell
+python scripts/smoke_bedrock.py
+python scripts/ingest_local.py eval/samples/te_sneha_blouse.txt
+python scripts/eval_extraction.py
+```
+You want `WORKS anthropic.claude-opus-5-5`, a draft with 🔍 quotes, and an accuracy table. If only Sonnet works, deploy with `-c extractModel=anthropic.claude-sonnet-5-5` below.
+
+**D. Deploy everything (API, pipeline, app).** Pick a 4-digit shop PIN.
+```powershell
+$env:SEASONRUSH_REGION="ap-south-1"
+cd web; npm run build; cd ..
+cd infra; npx aws-cdk@2 bootstrap; npx aws-cdk@2 deploy SeasonRushStack -c pin=1234 -c demoToday=2026-12-17; cd ..
+python scripts/seed_demo.py --reset
+python scripts/smoke_api.py --pin 1234
+```
+- The first deploy builds a Lambda layer with pip (about a minute, no Docker needed).
+- `demoToday=2026-12-17` freezes the app's clock on the demo day so the 27 seeded orders tell the "Offer 25 Dec" story. Deploy without it to use the real date with your own orders.
+- `smoke_api.py` should end with `📅 Not by 22 Dec … Offer 25 Dec` and `POST /check 2026-12-25 -> fits=True`. If it says `failed`, open Step Functions → IngestWorkflow in the AWS console: the failed step shows the error.
+- Try a real voice note through the cloud: `python scripts/smoke_api.py --pin 1234 --file eval/private/<note>.opus`
+
+**E. On the Android phone (Milestone 2).**
+1. Open the `AppUrl` that the deploy printed (https://….cloudfront.net) in **Chrome**.
+2. ⚙️ Settings → enter the PIN → Save. Pick తెలుగు / हिंदी / English.
+3. Chrome menu ⋮ → **Add to home screen / Install app**. (Share only works from the installed app.)
+4. In WhatsApp, long-press a voice note → Share → **Season Rush**. You should see *Listening… Reading… Checking your calendar…* and then the draft.
+5. Also try 🎙️ record, 📎 a slip photo, and ⌨️ a pasted message.
+
+**F. Send me:** the output of C and D, what happened on the phone in E (a screenshot of anything wrong), and the tailor's answers. Day 3 starts from those.
 
 ## Configuration
 
@@ -80,6 +108,8 @@ python scripts/what_if.py --item lehenga --date 2026-12-28
 | `TRANSCRIBE_LANGUAGES` | `te-IN,hi-IN,en-IN` | Languages Transcribe chooses between |
 | `INBOX_BUCKET` | stack output | Override the upload bucket |
 
+Deploy options (`-c key=value`): `pin` (shop PIN the app must send), `demoToday` (freeze the clock for the demo), `bedrockRegion`, `extractModel`.
+
 ## How the capacity check works
 
 Every open order becomes tasks (garment × quantity × hours per garment). Tasks are scheduled **earliest-deadline-first** into each day's working hours (owner + helpers, Sundays and holidays off), finishing one working day before delivery for the trial. A new order **fits** if it finishes on time and no existing order becomes late. If not, Season Rush searches for the earliest safe delivery date, and for one not-yet-started order that could move by up to 3 days instead. Season Pulse uses the classic feasibility condition for this kind of schedule (work due by every deadline ≤ hours available until then). That gives "hours you can still promise" for each date, and a test checks it agrees with the capacity check on 40 random shops.
@@ -89,5 +119,6 @@ No AI decides whether an order fits. The AI only reads messages and writes messa
 ## Privacy
 - Voice notes, photos and transcripts are deleted from S3 after 30 days. Storage is encrypted, and the bucket is private and HTTPS-only.
 - Real customer data is never committed (`eval/private/` is gitignored).
+- The API needs the shop PIN (`x-pin` header) when deployed with `-c pin=…`. Uploads go straight to S3 through 15-minute presigned URLs. No order is saved until the tailor taps Confirm.
 
 Built with Claude Code.
