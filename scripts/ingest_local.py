@@ -11,10 +11,12 @@ The capacity check runs against the demo shop's busy-season orders (seasonrush/s
 import argparse
 import json
 import time
-from datetime import date
+from datetime import datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import _bootstrap  # noqa: F401
+import anthropic
 import boto3
 from seasonrush import config
 from seasonrush.capacity import check_new_order, explain
@@ -42,7 +44,7 @@ def main() -> int:
     )
     args = ap.parse_args()
     path = Path(args.path).expanduser()
-    today = date.today() if args.real_today else DEMO_TODAY
+    today = datetime.now(ZoneInfo("Asia/Kolkata")).date() if args.real_today else DEMO_TODAY
     shop, orders = demo_shop(), demo_orders()
     ext = path.suffix.lower()
     t0 = time.time()
@@ -68,7 +70,7 @@ def main() -> int:
         images, kind = [(path.read_bytes(), IMAGES[ext])], "photo"
         print("📷 Reading the photo…")
     else:
-        text = path.read_text()
+        text = path.read_text(encoding="utf-8")
         print(f"💬 Message:\n{text.strip()}\n")
 
     print("🧵 Extracting the order…")
@@ -85,6 +87,13 @@ def main() -> int:
         )
     except ExtractionError as e:
         print(f"❌ {e}")
+        return 1
+    except anthropic.APIStatusError as e:
+        print(f"❌ Bedrock returned HTTP {e.status_code}: {e.message}")
+        print("   Run scripts/smoke_bedrock.py: check AWS credentials, BEDROCK_REGION and Model access.")
+        return 1
+    except anthropic.APIConnectionError as e:
+        print(f"❌ Could not reach Bedrock: {e}")
         return 1
 
     unc = draft["uncertain_fields"]
@@ -135,7 +144,8 @@ def main() -> int:
             },
             ensure_ascii=False,
             indent=1,
-        )
+        ),
+        encoding="utf-8",
     )
     print(f"saved {p.relative_to(ROOT)}")
     return 0
