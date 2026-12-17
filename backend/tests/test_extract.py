@@ -13,7 +13,7 @@ from seasonrush.seed import DEMO_TODAY, demo_orders, demo_shop
 from tests.fakes import SNEHA, FakeClaude
 
 ROOT = Path(__file__).resolve().parents[2]
-TEXT = (ROOT / "eval/samples/te_sneha_blouse.txt").read_text()
+TEXT = (ROOT / "eval/samples/te_sneha_blouse.txt").read_text(encoding="utf-8")
 
 
 def run(payload, text=TEXT, kind="text"):

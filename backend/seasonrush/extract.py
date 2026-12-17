@@ -22,7 +22,7 @@ import anthropic
 from seasonrush import config
 from seasonrush.models import Item, Order, Shop
 
-SYSTEM_PROMPT = (Path(__file__).parent / "extract_prompt.md").read_text()
+SYSTEM_PROMPT = (Path(__file__).parent / "extract_prompt.md").read_text(encoding="utf-8")
 LANGS = ["te", "hi", "en", "other"]
 
 
