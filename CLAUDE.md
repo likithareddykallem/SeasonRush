@@ -13,11 +13,17 @@ backend/seasonrush/   Python package (Lambdas import from here on Day 2)
   extract_prompt.md   system prompt for extraction
   transcribe.py       Amazon Transcribe batch with language identification
   seed.py             demo shop + 27 busy-season orders (demo day 2026-12-17)
+  store.py            Shop/Order <-> DynamoDB items; MemoryStore for tests and the dev server
+  pipeline.py         IngestWorkflow steps (transcribe, extract, check, fail) + Deps
+  api.py              HTTP API routes (routeKey -> function), PIN check
+  aws_deps.py         Deps wired to real AWS (Lambda only)
+backend/handlers/     api.py, ingest.py: thin Lambda entry points
 backend/tests/        pytest (fake Claude, fake/moto AWS)
-infra/                CDK app: SeasonRushStack
-scripts/              smoke_bedrock.py, ingest_local.py, what_if.py, eval_extraction.py
+infra/                CDK app: SeasonRushStack (storage, Lambdas, state machine, HTTP API, CloudFront app)
+  lambda_build.py     pip-built Lambda layer (no Docker)
+scripts/              smoke_bedrock, ingest_local, what_if, eval_extraction, dev_server, seed_demo, smoke_api
 eval/                 samples/ + expected/ for extraction accuracy (private data in eval/private/)
-web/                  (Day 2) React + Vite PWA with Web Share Target
+web/                  React + Vite + Tailwind PWA; public/sw.js handles the Web Share Target
 ```
 
 ## Conventions
@@ -35,4 +41,7 @@ web/                  (Day 2) React + Vite PWA with Web Share Target
 - Smoke test Bedrock: `python scripts/smoke_bedrock.py`
 - End-to-end: `python scripts/ingest_local.py eval/samples/te_sneha_blouse.txt`
 - Accuracy: `python scripts/eval_extraction.py`
-- Deploy: `cd infra && npx aws-cdk@2 deploy SeasonRushStack`
+- Local app, no AWS: `python scripts/dev_server.py --fake` + `cd web && npm run dev`
+- Web build/typecheck: `cd web && npm run build`
+- Deploy: `cd web && npm run build && cd ../infra && npx aws-cdk@2 deploy SeasonRushStack -c pin=1234 -c demoToday=2026-12-17`
+- After deploy: `python scripts/seed_demo.py --reset && python scripts/smoke_api.py --pin 1234`

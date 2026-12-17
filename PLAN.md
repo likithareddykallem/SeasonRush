@@ -224,7 +224,7 @@ Write interface text in the tailor's language from day one; build a Telugu/Hindi
 
 **Milestone 1 (tonight):** a sample voice note → transcript → order JSON on the terminal, plus the capacity engine giving the right "Offer the 25th" answer in a unit test.
 
-### Day 2 (Dec 18)
+### Day 2 (Dec 18): ✅ code done, see README "Day 1 + Day 2: what you need to do"
 | A | B |
 |---|---|
 | IngestWorkflow (Step Functions): Transcribe → extract → check. Presigned uploads | Photo extraction (handwritten slip). Source quotes + uncertain fields |
