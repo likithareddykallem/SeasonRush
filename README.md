@@ -54,6 +54,8 @@ python scripts/what_if.py --item lehenga --date 2026-12-28
 
 ## Day 1 + Day 2: what you need to do
 
+> **Step-by-step for the teammate with the Android phone, from installing tools to testing Share from WhatsApp: [`TEAMMATE_SETUP.md`](TEAMMATE_SETUP.md).**
+
 Run these on your laptop in `C:\Users\Kalle\Desktop\SeasonRush` with the venv active (`.venv\Scripts\Activate.ps1`). If you cloned on Day 1, run `git pull` first.
 
 **A. Talk to 1–2 tailors (most important, do it first).** Use the 6 questions in `PLAN.md` §0. Put their real hours per item in `backend/seasonrush/catalog.py`. Ask for 2–3 voice notes or measurement-slip photos you may test with; save them in `eval/private/` (never committed). Ask if you may film them for 20 seconds on Dec 20.
