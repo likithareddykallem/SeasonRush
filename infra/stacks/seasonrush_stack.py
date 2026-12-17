@@ -1,10 +1,29 @@
-"""SeasonRushStack. Day 1: storage (inbox bucket + tables). Day 2 adds the API, IngestWorkflow
-(Step Functions) and Lambdas; Day 3 adds the morning-plan schedule (PLAN.md §2)."""
+"""SeasonRushStack (PLAN.md §2).
+
+Day 1: storage (inbox bucket + tables).
+Day 2: HTTP API -> api Lambda; IngestWorkflow state machine (Transcribe -> Claude -> capacity).
+Day 3 adds the morning-plan schedule.
+
+Context (-c key=value): pin=1234 (shared shop PIN), demoToday=2026-12-17 (demo clock),
+bedrockRegion=us-east-1, extractModel=anthropic.claude-opus-5-5.
+"""
+
+from pathlib import Path
 
 import aws_cdk as cdk
+from aws_cdk import aws_apigatewayv2 as apigw
+from aws_cdk import aws_apigatewayv2_integrations as integrations
 from aws_cdk import aws_dynamodb as ddb
+from aws_cdk import aws_iam as iam
+from aws_cdk import aws_lambda as lambda_
+from aws_cdk import aws_logs as logs
 from aws_cdk import aws_s3 as s3
+from aws_cdk import aws_stepfunctions as sfn
+from aws_cdk import aws_stepfunctions_tasks as tasks
 from constructs import Construct
+from lambda_build import build_layer
+
+BACKEND = Path(__file__).resolve().parents[2] / "backend"
 
 
 class SeasonRushStack(cdk.Stack):
@@ -54,6 +73,129 @@ class SeasonRushStack(cdk.Stack):
         orders = table("Orders", "seasonrush-orders", "shopId", "orderId")
         customers = table("Customers", "seasonrush-customers", "shopId", "phone")
 
+        # ------------------------------------------------------------------ Lambdas (Day 2)
+        ctx = self.node.try_get_context
+        deps = lambda_.LayerVersion(
+            self,
+            "Deps",
+            code=lambda_.Code.from_asset(build_layer()),
+            compatible_runtimes=[lambda_.Runtime.PYTHON_3_12],
+            description="anthropic[bedrock], boto3, tzdata",
+        )
+        code = lambda_.Code.from_asset(
+            str(BACKEND), exclude=["tests", "tests/*", "**/__pycache__", "**/*.pyc"]
+        )
+        env = {
+            "SHOPS_TABLE": shops.table_name,
+            "ORDERS_TABLE": orders.table_name,
+            "INBOX_BUCKET": inbox.bucket_name,
+            "SEASONRUSH_REGION": self.region,
+            "BEDROCK_REGION": ctx("bedrockRegion") or "us-east-1",
+            "EXTRACT_MODEL": ctx("extractModel") or "anthropic.claude-opus-5-5",
+            "TODAY": ctx("demoToday") or "",
+        }
+
+        def fn(cid: str, handler: str, timeout_s: int, memory: int) -> lambda_.Function:
+            return lambda_.Function(
+                self,
+                cid,
+                runtime=lambda_.Runtime.PYTHON_3_12,
+                handler=handler,
+                code=code,
+                layers=[deps],
+                timeout=cdk.Duration.seconds(timeout_s),
+                memory_size=memory,
+                environment=env,
+                log_group=logs.LogGroup(
+                    self,
+                    f"{cid}Logs",
+                    retention=logs.RetentionDays.TWO_WEEKS,
+                    removal_policy=cdk.RemovalPolicy.DESTROY,
+                ),
+            )
+
+        # Transcribe polls up to 3 min; Claude extraction ~30-90 s. Step Functions retries.
+        ingest_fn = fn("IngestStep", "handlers.ingest.handler", 300, 1024)
+        for t in (shops, orders):
+            t.grant_read_write_data(ingest_fn)
+        inbox.grant_read_write(ingest_fn)  # Transcribe reads media / writes output as the caller
+        ingest_fn.add_to_role_policy(
+            iam.PolicyStatement(
+                actions=["transcribe:StartTranscriptionJob", "transcribe:GetTranscriptionJob"],
+                resources=["*"],
+            )
+        )
+        # Claude via the Bedrock Mantle endpoint (AWS managed policy: read + create inference).
+        ingest_fn.role.add_managed_policy(
+            iam.ManagedPolicy.from_aws_managed_policy_name("AmazonBedrockMantleInferenceAccess")
+        )
+
+        # ------------------------------------------------------------------ IngestWorkflow
+        def step(name: str, result_path: str | None = "$") -> tasks.LambdaInvoke:
+            return tasks.LambdaInvoke(
+                self,
+                name.title(),
+                lambda_function=ingest_fn,
+                payload=sfn.TaskInput.from_object({"step": name, "state": sfn.JsonPath.object_at("$")}),
+                payload_response_only=True,
+                result_path=result_path,
+                retry_on_service_exceptions=True,
+            )
+
+        fail = step("fail", result_path=sfn.JsonPath.DISCARD).next(sfn.Fail(self, "Failed"))
+        transcribe = step("transcribe")
+        extract = step("extract")
+        extract.add_retry(errors=["RateLimitError", "InternalServerError", "APITimeoutError"], max_attempts=2)
+        check = step("check")
+        for t in (transcribe, extract, check):
+            t.add_catch(fail, result_path="$.error")
+        tail = extract.next(check).next(sfn.Succeed(self, "DraftReady"))
+        definition = (
+            sfn.Choice(self, "Voice note?")
+            .when(sfn.Condition.string_equals("$.kind", "voice"), transcribe.next(extract))
+            .otherwise(tail)
+        )
+        workflow = sfn.StateMachine(
+            self,
+            "IngestWorkflow",
+            definition_body=sfn.DefinitionBody.from_chainable(definition),
+            timeout=cdk.Duration.minutes(10),
+            tracing_enabled=True,
+        )
+
+        # ------------------------------------------------------------------ HTTP API
+        api_fn = fn("Api", "handlers.api.handler", 29, 512)
+        api_fn.add_environment("STATE_MACHINE_ARN", workflow.state_machine_arn)
+        api_fn.add_environment("SHOP_PIN", ctx("pin") or "")
+        for t in (shops, orders):
+            t.grant_read_write_data(api_fn)
+        inbox.grant_put(api_fn)  # presigned PUT URLs are signed with this role
+        workflow.grant_start_execution(api_fn)
+
+        http = apigw.HttpApi(
+            self,
+            "HttpApi",
+            cors_preflight=apigw.CorsPreflightOptions(
+                allow_origins=["*"],
+                allow_methods=[apigw.CorsHttpMethod.GET, apigw.CorsHttpMethod.POST, apigw.CorsHttpMethod.PUT],
+                allow_headers=["content-type", "x-pin"],
+                max_age=cdk.Duration.hours(1),
+            ),
+        )
+        target = integrations.HttpLambdaIntegration("ApiIntegration", api_fn)
+        for method, path in (
+            ("GET", "/shop"),
+            ("POST", "/uploads"),
+            ("POST", "/ingest"),
+            ("GET", "/orders"),
+            ("GET", "/orders/{id}"),
+            ("POST", "/orders/{id}/confirm"),
+            ("POST", "/check"),
+        ):
+            http.add_routes(path=path, methods=[apigw.HttpMethod(method)], integration=target)
+
+        cdk.CfnOutput(self, "ApiUrl", value=http.api_endpoint)
+        cdk.CfnOutput(self, "StateMachineArn", value=workflow.state_machine_arn)
         cdk.CfnOutput(self, "InboxBucketName", value=inbox.bucket_name)
         cdk.CfnOutput(self, "ShopsTable", value=shops.table_name)
         cdk.CfnOutput(self, "OrdersTable", value=orders.table_name)
