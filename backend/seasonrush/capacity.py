@@ -233,7 +233,7 @@ def check_new_order(
 
 def explain(v: Verdict, lang: str = "en") -> str:
     """One-line explanation for the tailor (English; the app translates the template)."""
-    d = lambda x: x.strftime("%-d %b")
+    d = lambda x: f"{x.day} {x:%b}"
     if v.fits:
         return (
             f"Fits. You can finish by {d(v.finish_by)} and deliver on {d(v.requested_date)}. "
