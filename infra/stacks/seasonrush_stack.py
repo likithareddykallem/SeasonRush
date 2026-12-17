@@ -13,17 +13,22 @@ from pathlib import Path
 import aws_cdk as cdk
 from aws_cdk import aws_apigatewayv2 as apigw
 from aws_cdk import aws_apigatewayv2_integrations as integrations
+from aws_cdk import aws_cloudfront as cloudfront
+from aws_cdk import aws_cloudfront_origins as origins
 from aws_cdk import aws_dynamodb as ddb
 from aws_cdk import aws_iam as iam
 from aws_cdk import aws_lambda as lambda_
 from aws_cdk import aws_logs as logs
 from aws_cdk import aws_s3 as s3
+from aws_cdk import aws_s3_deployment as s3deploy
 from aws_cdk import aws_stepfunctions as sfn
 from aws_cdk import aws_stepfunctions_tasks as tasks
 from constructs import Construct
 from lambda_build import build_layer
 
-BACKEND = Path(__file__).resolve().parents[2] / "backend"
+ROOT = Path(__file__).resolve().parents[2]
+BACKEND = ROOT / "backend"
+WEB_DIST = ROOT / "web" / "dist"
 
 
 class SeasonRushStack(cdk.Stack):
@@ -195,8 +200,58 @@ class SeasonRushStack(cdk.Stack):
             http.add_routes(path=path, methods=[apigw.HttpMethod(method)], integration=target)
 
         cdk.CfnOutput(self, "ApiUrl", value=http.api_endpoint)
+        self._web(http.api_endpoint)
         cdk.CfnOutput(self, "StateMachineArn", value=workflow.state_machine_arn)
         cdk.CfnOutput(self, "InboxBucketName", value=inbox.bucket_name)
         cdk.CfnOutput(self, "ShopsTable", value=shops.table_name)
         cdk.CfnOutput(self, "OrdersTable", value=orders.table_name)
         cdk.CfnOutput(self, "CustomersTable", value=customers.table_name)
+
+    def _web(self, api_url: str) -> None:
+        """The PWA on CloudFront (HTTPS is required for install + Share Target). Build web/ first."""
+        if not (WEB_DIST / "index.html").exists():
+            cdk.Annotations.of(self).add_warning(
+                "web/dist not found: run `npm run build` in web/ to deploy the app"
+            )
+            return
+        site = s3.Bucket(
+            self,
+            "Site",
+            block_public_access=s3.BlockPublicAccess.BLOCK_ALL,
+            enforce_ssl=True,
+            removal_policy=cdk.RemovalPolicy.DESTROY,
+            auto_delete_objects=True,
+        )
+        cdn = cloudfront.Distribution(
+            self,
+            "SiteCdn",
+            default_root_object="index.html",
+            default_behavior=cloudfront.BehaviorOptions(
+                origin=origins.S3BucketOrigin.with_origin_access_control(site),
+                viewer_protocol_policy=cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+                cache_policy=cloudfront.CachePolicy.CACHING_OPTIMIZED,
+            ),
+            error_responses=[
+                cloudfront.ErrorResponse(
+                    http_status=403, response_http_status=200, response_page_path="/index.html"
+                ),
+                cloudfront.ErrorResponse(
+                    http_status=404, response_http_status=200, response_page_path="/index.html"
+                ),
+            ],
+        )
+        s3deploy.BucketDeployment(
+            self,
+            "SiteFiles",
+            destination_bucket=site,
+            sources=[
+                s3deploy.Source.asset(str(WEB_DIST)),
+                s3deploy.Source.json_data("config.json", {"apiUrl": api_url}),
+            ],
+            # Small app: always revalidate so a new deploy (and sw.js) reaches phones right away.
+            cache_control=[s3deploy.CacheControl.from_string("no-cache")],
+            distribution=cdn,
+            distribution_paths=["/*"],
+            memory_limit=512,
+        )
+        cdk.CfnOutput(self, "AppUrl", value=f"https://{cdn.distribution_domain_name}")
