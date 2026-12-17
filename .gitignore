@@ -11,3 +11,4 @@ dist/
 out/
 eval/private/
 infra/.build/
+*.tsbuildinfo
