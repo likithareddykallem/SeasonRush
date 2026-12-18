@@ -232,7 +232,7 @@ Write interface text in the tailor's language from day one; build a Telugu/Hindi
 
 **Milestone 2:** share a voice note from WhatsApp on a real Android phone → the draft order appears with a capacity verdict.
 
-### Day 3 (Dec 19)
+### Day 3 (Dec 19): ✅ code done (morning plan + Polly, notify, Today/Orders/Calendar/Settings screens, 13-message eval set); see TEAMMATE_SETUP §9
 | A | B |
 |---|---|
 | Morning plan: EventBridge Scheduler → plan → Claude summary → Polly audio | Today, Orders and Settings screens; Telugu/Hindi/English interface text |
@@ -241,17 +241,17 @@ Write interface text in the tailor's language from day one; build a Telugu/Hindi
 
 **Code freeze at 11 PM.**
 
-### Day 4 (Dec 20)
+### Day 4 (Dec 20): docs ready (README, SUBMISSION.md); filming + eval numbers + submit are on you
 - **Morning:** film the tailor using it (20–30 s), then record the demo video.
 - **Midday:** README (problem, the tailor's quote, architecture, AWS service table, capacity algorithm, accuracy numbers, privacy, honest limitations).
 - **Afternoon:** Builder Center blog post, then submit early.
 
 ---
 
-## 9. Demo video script (under 3:00)
+## 9. Demo video script (under 3:00). Final version with timings: `SUBMISSION.md` §2
 1. **0:00–0:25.** The tailor on camera: *"Wedding season I get 40 orders. Last year I missed two deliveries, and one bride cried."* (Use only what they actually say.)
 2. **0:25–1:05.** Share a real Telugu voice note from WhatsApp → "Listening… Reading…" → a draft order with measurements, date and advance. Tap 🔍 on the date to show the quote it came from.
-3. **1:05–1:40.** The capacity banner: **"Not by the 22nd. You have 31 hours booked and 27 available. Offer the 25th."** Tap → a ready reply for the customer.
+3. **1:05–1:40.** The capacity banner: **"Not by the 22nd. 65.5 h due by the 21st, only 64 h available. Offer the 25th."** Tap → a ready reply for the customer.
 4. **1:40–2:10.** Next morning: "▶ Play morning plan" (audio), then the stitching list. Tap Notify → a Telugu message opens in WhatsApp.
 5. **2:10–2:45.** Architecture diagram + accuracy numbers ("dates correct 14/15").
 6. **2:45–3:00.** *"Busy season, no missed deliveries."* Mention that it also fits home bakers at Christmas.
