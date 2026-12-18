@@ -1,0 +1,5 @@
+{"customer_name": "Meena", "phone": null, "language": "hi",
+ "items": ["salwar_suit", "salwar_suit"],
+ "measurements": {},
+ "delivery_date": null, "trial_date": null, "price": null, "advance_paid": null,
+ "_note": "no date given: delivery_date must be null (and the app must ask), kal is when cloth arrives"}

@@ -1,0 +1,5 @@
+{"customer_name": "Pooja", "phone": null, "language": "hi",
+ "items": ["blouse", "blouse"],
+ "measurements": {},
+ "delivery_date": "2026-12-24", "trial_date": null, "price": null, "advance_paid": 500,
+ "_note": "Hinglish; same as last time = no measurements in this message"}

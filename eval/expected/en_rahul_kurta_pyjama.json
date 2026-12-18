@@ -1,0 +1,5 @@
+{"customer_name": "Rahul", "phone": null, "language": "en",
+ "items": ["kurta_pyjama"],
+ "measurements": {"bust": 40, "shoulder": 18, "length": 42},
+ "delivery_date": "2026-12-19", "trial_date": null, "price": 1400, "advance_paid": null,
+ "_note": "relative date: day after tomorrow from Thu 17 Dec = Sat 19 Dec; nothing paid"}

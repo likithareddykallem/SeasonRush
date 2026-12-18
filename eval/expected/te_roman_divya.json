@@ -1,0 +1,5 @@
+{"customer_name": "Divya", "phone": null, "language": "te",
+ "items": ["blouse", "blouse", "blouse"],
+ "measurements": {"bust": 34, "waist": 29, "shoulder": 14},
+ "delivery_date": "2026-12-26", "trial_date": null, "price": null, "advance_paid": 600,
+ "_note": "Telugu written in English letters"}

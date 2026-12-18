@@ -1,0 +1,5 @@
+{"customer_name": "Lakshmi", "phone": null, "language": "te",
+ "items": ["blouse", "blouse"],
+ "measurements": {"bust": 36, "waist": 31},
+ "delivery_date": "2026-12-28", "trial_date": null, "price": null, "advance_paid": null,
+ "_note": "no price and no advance yet: both must stay null"}

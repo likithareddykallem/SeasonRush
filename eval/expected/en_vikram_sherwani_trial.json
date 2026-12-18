@@ -1,0 +1,5 @@
+{"customer_name": "Vikram", "phone": "9848022338", "language": "en",
+ "items": ["sherwani"],
+ "measurements": {},
+ "delivery_date": "2027-01-02", "trial_date": "2026-12-28", "price": 12000, "advance_paid": 5000,
+ "_note": "delivery is 2 Jan, not the 4 Jan wedding; +91 and spaces in the phone"}

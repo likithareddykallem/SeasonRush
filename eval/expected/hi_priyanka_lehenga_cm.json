@@ -1,0 +1,5 @@
+{"customer_name": "Priyanka", "phone": null, "language": "hi",
+ "items": ["lehenga"],
+ "measurements": {"waist": 27.95, "hip": 37.8, "length": 40.94},
+ "delivery_date": "2027-01-10", "trial_date": "2027-01-05", "price": 9000, "advance_paid": 3000,
+ "_note": "centimetres: the model must keep cm or convert correctly (scored in inches)"}
