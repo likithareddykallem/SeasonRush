@@ -1,4 +1,4 @@
-# Season Rush: setup and test guide (Day 1 + Day 2)
+# Season Rush: setup and test guide (Day 1 → Day 4)
 
 For the teammate with the **Android phone**. Follow the steps in order: each one says what you should see. Total time is about 2–3 hours, most of it waiting for installs and the first deploy.
 
@@ -263,6 +263,49 @@ If **Season Rush is missing from the Share list**:
    - how long the voice note took, start to draft.
 4. The screen recording from 7c.
 5. The `AppUrl` and the PIN (privately).
+
+## 9. Day 3 + Day 4 update: redeploy and test the new screens (~40 min)
+
+The app now has 5 tabs: ☀️ **Today**, 📋 **Orders**, ＋ **New order**, 📅 **Calendar** and ⚙️ **Settings**. Tip: switch the language to **English** in ⚙️ while testing, so you can match the labels below; switch back to తెలుగు afterwards.
+
+### 9a. Update and redeploy (laptop)
+```powershell
+cd C:\Users\<you>\Desktop\SeasonRush
+git pull
+.venv\Scripts\Activate.ps1
+pip install -r requirements-dev.txt
+pytest -q
+cd web; npm install; npm run build; cd ..
+cd infra; npx aws-cdk@2 deploy SeasonRushStack -c pin=<PIN> -c demoToday=2026-12-17; cd ..
+python scripts/seed_demo.py --reset
+python scripts/smoke_api.py --pin <PIN>
+```
+`pytest` should say about 150 passed. The deploy adds a **morning** Lambda, a 7 AM schedule and Polly permissions; say yes to the IAM changes. `smoke_api` must still end with *Not by 22 Dec … Offer 25 Dec*.
+
+On the phone, close and reopen the installed app (pull down to refresh if it looks old).
+
+### 9b. Test each screen (✅ or ❌ + screenshot for each)
+1. **☀️ Today:** a stitching list (Swathi, Ramesh, Anitha…), "16 of 16 h", deliveries, and money to collect this week.
+2. **Morning plan:** tap **Make today's plan**. Within about 30 s a short summary appears, in the shop's language.
+   - In ⚙️, set the language to **हिंदी**, save, go back to ☀️ and tap **Make it again**. A **▶** button appears: it should **speak in Hindi**. Try English too.
+   - In Telugu you get text only, with a note "no Telugu voice in Polly". That's expected.
+3. **Tick a job** on the Today list. It should stay ticked, and the hours should update.
+4. **📅 Calendar:** 17–24 Dec red/orange, 25 Dec onwards green. Tap 22 → "Nothing more fits". Tap 28 → "You can still promise … h ≈ n × Blouse".
+5. **📋 Orders:** tap an order → **Ready** (status changes) → **✅ Ready msg** → the message appears in the customer's language → **Open in WhatsApp** opens a chat with that text. Also try **⏰ Delay msg** with a new date: the order's due date should change.
+6. **⚙️ Settings:** change Helpers from 1 to 2 → **Save shop settings**. Then **＋** → type "Sneha, designer blouse, 22nd" → it should now say ✅ fits (more hands). Set Helpers back to 1 and save.
+7. **Baker preset (for the video ending):** ⚙️ → Item list → **🎂 Home baker (Christmas)** (saves at once) → 📅 Calendar. Then tap **🧵 Tailor** and run `python scripts/seed_demo.py --reset` again.
+
+### 9c. Accuracy numbers for the README (laptop, ~5 min)
+```powershell
+python scripts/eval_extraction.py --write
+```
+Send the printed table. It also writes `eval/RESULTS.md`: commit and push it (`git add eval/RESULTS.md; git commit -m "eval results"; git push`).
+If you have real voice notes from the tailor (with permission), put them in `eval/private/samples/` with an answer file in `eval/private/expected/` (same format as `eval/expected/`), and run it again. They are never committed.
+
+### 9d. Day 4: record the demo
+Follow **`SUBMISSION.md` section 2**. Before recording, run `python scripts/seed_demo.py --reset`, then put the phone on Do Not Disturb and use the built-in screen recorder.
+
+---
 
 ## Cost and safety
 - Every order calls Claude once (a few US cents), and Transcribe charges per minute of audio. Testing costs very little, but don't loop scripts.
