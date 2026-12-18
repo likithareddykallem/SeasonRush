@@ -101,7 +101,7 @@ The tailor sees flagged fields in yellow, edits anything, and confirms.
 13 hand-written test messages in Telugu, romanised Telugu, Hindi, Hinglish and English, with the hard cases tailors really send: two garments in one note, centimetres, "kal", no date at all, "same as last time", a father-and-son order, and a trial date separate from delivery. See [`eval/`](eval/README.md).
 
 <!-- Filled in by: python scripts/eval_extraction.py --write  (see eval/RESULTS.md). Do not type numbers by hand. -->
-**Results: run `python scripts/eval_extraction.py --write` against Bedrock and paste the summary from [`eval/RESULTS.md`](eval/RESULTS.md) here.**
+**Results: run `python scripts/eval_extraction.py --write` against Bedrock and paste the summary from `eval/RESULTS.md` here.**
 
 ## Try it
 
