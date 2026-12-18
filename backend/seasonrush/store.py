@@ -124,6 +124,8 @@ class Store(Protocol):
     def put_record(self, rec: dict) -> None: ...
     def update_record(self, order_id: str, **fields: Any) -> None: ...
     def list_records(self) -> list[dict]: ...
+    def get_meta(self, key: str) -> dict | None: ...
+    def put_meta(self, key: str, value: dict) -> None: ...
 
 
 def orders_of(records: list[dict]) -> list[Order]:
@@ -135,6 +137,14 @@ class MemoryStore:
     def __init__(self) -> None:
         self.shop: Shop | None = None
         self.records: dict[str, dict] = {}
+        self.meta: dict[str, dict] = {}
+
+    def get_meta(self, key: str) -> dict | None:
+        v = self.meta.get(key)
+        return from_ddb(to_ddb(v)) if v else None
+
+    def put_meta(self, key: str, value: dict) -> None:
+        self.meta[key] = from_ddb(to_ddb(value))
 
     def get_shop(self) -> Shop | None:
         return self.shop
@@ -160,6 +170,14 @@ class MemoryStore:
 class DynamoStore:
     def __init__(self, shops_table: Any, orders_table: Any, shop_id: str = SHOP_ID) -> None:
         self.shops, self.orders, self.shop_id = shops_table, orders_table, shop_id
+
+    def get_meta(self, key: str) -> dict | None:
+        """Small per-shop documents (e.g. today's morning plan) in the Shops table."""
+        item = self.shops.get_item(Key={"shopId": f"{self.shop_id}#{key}"}).get("Item")
+        return from_ddb(item.get("value")) if item else None
+
+    def put_meta(self, key: str, value: dict) -> None:
+        self.shops.put_item(Item=to_ddb({"shopId": f"{self.shop_id}#{key}", "value": value}))
 
     def get_shop(self) -> Shop | None:
         item = self.shops.get_item(Key={"shopId": self.shop_id}).get("Item")

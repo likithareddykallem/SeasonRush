@@ -73,6 +73,8 @@ class TodayItem:
     hours: float
     delivery: date
     finishes_today: bool
+    item_type: str = ""
+    piece: int = 1
 
 
 def today_list(shop: Shop, orders: list[Order], today: date, p: Plan | None = None) -> dict:
@@ -89,6 +91,8 @@ def today_list(shop: Shop, orders: list[Order], today: date, p: Plan | None = No
                 round(hours, 2),
                 by_id[task.order_id].delivery_date,
                 finishes,
+                task.item_type,
+                task.piece,
             )
         )
     trials = [o for o in orders if o.trial_date == today and o.status in OPEN_STATUSES | {"trial"}]

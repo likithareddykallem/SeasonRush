@@ -40,6 +40,11 @@ LABELS: dict[str, dict[str, str]] = {
     "saree_fall_pico": {"en": "Saree fall & pico", "hi": "साड़ी फॉल पीको", "te": "చీర ఫాల్ పీకో"},
     "alteration": {"en": "Alteration", "hi": "आल्टरेशन", "te": "ఆల్టరేషన్"},
     "other": {"en": "Other", "hi": "अन्य", "te": "ఇతర"},
+    "plum_cake_1kg": {"en": "Plum cake 1 kg", "hi": "प्लम केक 1 किलो", "te": "ప్లమ్ కేక్ 1 కిలో"},
+    "custom_cake_1kg": {"en": "Custom cake 1 kg", "hi": "कस्टम केक 1 किलो", "te": "కస్టమ్ కేక్ 1 కిలో"},
+    "tiered_cake": {"en": "Tiered cake", "hi": "टियर केक", "te": "టైర్డ్ కేక్"},
+    "cookies_box": {"en": "Cookies box", "hi": "कुकीज़ डिब्बा", "te": "కుకీస్ డబ్బా"},
+    "cupcakes_dozen": {"en": "Cupcakes (12)", "hi": "कपकेक (12)", "te": "కప్‌కేక్స్ (12)"},
 }
 
 
