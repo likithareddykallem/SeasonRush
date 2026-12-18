@@ -1,126 +1,160 @@
 # Season Rush 🪡
 
-**An order manager for tailors in wedding season.** Forward a WhatsApp voice note, photo or message and it becomes an order with items, measurements, delivery date and advance paid. Before you say yes, it tells you whether you can really deliver:
+**Before a tailor says "yes" to a wedding-season order, Season Rush tells them whether they can really deliver it.**
 
-> ⚠️ **Not by 22 Dec.** You have 65.5 h of work due by 21 Dec and only 64 h available. **Offer 25 Dec.** Or: 22 Dec works if Priya's order moves to 25 Dec.
+The tailor forwards a WhatsApp voice note, photo or message from a customer. Season Rush turns it into an order (items, measurements, dates, price, advance) and checks it against every order already booked:
 
-Every morning it says what to stitch today, and customers get updates in their own language (Telugu, Hindi, English).
+> ⛔ **Not by Tue, 22 Dec.** 65.5 h of work due by Mon, 21 Dec, only 64 h available.
+> 👉 **Offer Fri, 25 Dec.** Or 22 Dec works if Priya's order moves to 25 Dec.
 
-Built for WeMakeDevs **Winter Hacks** (Dec 17–20, 2026) on AWS with Claude on Amazon Bedrock. Design and plan: [`PLAN.md`](PLAN.md) · Build guide: [`BUILD_WITH_CLAUDE.md`](BUILD_WITH_CLAUDE.md)
+Every morning it says what to stitch today (out loud in Hindi and English). One tap writes the customer an update in their own language and opens WhatsApp.
 
-## Status
+Built in 4 days for WeMakeDevs **Winter Hacks** (Bharat Builds Tour × AWS Builder Center, Dec 17–20, 2026) with Claude on Amazon Bedrock.
 
-| Feature | Status |
+| Can I take it? | Offer a date that works | Season Pulse | Morning plan | Customer update |
+|---|---|---|---|---|
+| ![](docs/screens/1-not-by-22.png) | ![](docs/screens/2-offer-25.png) | ![](docs/screens/3-pulse.png) | ![](docs/screens/4-today.png) | ![](docs/screens/5-notify-hindi.png) |
+
+## The problem
+
+A neighbourhood tailor in India takes most of the year's orders in a few weeks: the wedding season (November to February), Diwali and Sankranti. Orders arrive as WhatsApp voice notes in Telugu or Hindi, photos of a measurement notebook, and half-sentences ("same as last time, by the 22nd"). The tailor keeps the schedule in their head, says yes to everyone, and finds out on the 21st that three blouses can't be done.
+
+<!-- Replace with what the tailor you interviewed actually said (with permission). Never invent this. -->
+> *"…"* — (tailor's name and city, from our interview)
+
+Order apps already exist. None of them answers the question the tailor actually has when a customer is waiting on WhatsApp: **"Can I promise this date?"**
+
+## What it does
+
+| | Feature | How |
+|---|---|---|
+| ⭐ | **"Can I take this order?"** | Plans all open work earliest-deadline-first into each day's working hours (owner + helpers, closed days, a buffer day for trials). If the date doesn't fit, it finds the earliest date that does, and one not-yet-started order that could move instead. **Plain Python, no AI.** |
+| ⭐ | **Season Pulse** | A 5-week calendar coloured by hours you can still promise for each delivery date. Tap a date: "You can still promise 11 h ≈ 3 × Blouse". Proven to agree with the check on 40 random shops in the tests. |
+| ⭐ | **Voice first, any language** | Share a WhatsApp voice note → Amazon Transcribe identifies Telugu, Hindi or English → Claude extracts the order. Photos of measurement slips go to Claude's vision. |
+| ⭐ | **Every value shows its proof** | Each field carries the exact words it came from (tap 🔍). Anything not found in the message, and implausible values (a 90-inch waist, a date in the past), are flagged ⚠️. No order is saved until the tailor taps Confirm. |
+| | **Morning plan** | 7 AM IST (EventBridge Scheduler): today's stitching list, trials, deliveries and money to collect. Claude writes a 2-sentence summary in the shop's language; Amazon Polly speaks it (Hindi, English). |
+| | **Customer updates** | Trial / ready / delay message in the customer's language, written by Claude from the order's facts only (falls back to a template), opened in WhatsApp with one tap. A delay also moves the delivery date and re-plans. |
+| | **Works in Telugu, Hindi and English** | The whole interface, the morning plan and customer messages. |
+| | **Christmas baker mode** | Switch the preset in Settings: the same engine plans cakes by oven hours. |
+
+## How it works
+
+```mermaid
+flowchart LR
+  subgraph Phone["Tailor's Android phone"]
+    WA[WhatsApp] -- Share --> PWA[Season Rush PWA]
+  end
+  PWA -- HTTPS --> CF[CloudFront + S3<br/>app hosting]
+  PWA -- REST + PIN --> API[API Gateway HTTP API<br/>→ api Lambda]
+  PWA -- presigned PUT --> S3[(S3 inbox<br/>30-day expiry)]
+  API --> SFN
+  subgraph SFN["Step Functions: IngestWorkflow"]
+    direction TB
+    K{voice?} -- yes --> TR[Amazon Transcribe<br/>te-IN / hi-IN / en-IN auto]
+    K -- no --> EX
+    TR --> EX[Extract: Claude on Bedrock<br/>structured output + quotes]
+    EX --> CH[Check: capacity engine<br/>plain Python]
+  end
+  CH --> DB[(DynamoDB<br/>Shops, Orders)]
+  API <--> DB
+  API -- notify --> CL[Claude on Bedrock]
+  EB[EventBridge Scheduler<br/>07:00 Asia/Kolkata] --> MO[morning Lambda]
+  MO --> CL
+  MO --> PO[Amazon Polly] --> S3
+```
+
+| AWS service | What it does here |
 |---|---|
-| ⭐ "Can I take this order?" engine (EDF plan, earliest safe date, who-to-move suggestion) | ✅ done, tested |
-| ⭐ Season Pulse: hours you can still promise per delivery date (proven consistent with the check) | ✅ logic (screen on Day 3) |
-| ⭐ Extraction with a proof quote per field + automatic flags for anything not in the message | ✅ code, needs a Bedrock run |
-| Voice notes (Transcribe, Telugu/Hindi/English auto-detect) and photos (Claude vision) | ✅ code, needs an AWS run |
-| **Day 2:** HTTP API + IngestWorkflow (Step Functions: Transcribe → Claude → capacity check) | ✅ tested locally + synth, needs deploy |
-| **Day 2:** phone app (PWA): Share from WhatsApp, record, upload, draft card with 🔍 quotes, verdict banner, "Offer 25 Dec", WhatsApp reply, confirm | ✅ tested in a browser, needs a real Android phone |
-| Today's list, money to collect, WhatsApp links | ✅ logic (screens on Day 3) |
-| Morning audio plan, notify customer, Season Pulse screen | Day 3 |
+| **Amazon Bedrock** (Claude Opus 5.5) | Reads transcripts, photos and texts into an order with a source quote per field (JSON-schema structured output); writes the morning summary and customer messages |
+| **Amazon Transcribe** | Batch transcription of WhatsApp voice notes with automatic language identification between Telugu, Hindi and English |
+| **Amazon Polly** | Speaks the morning plan (neural Kajal voice, Hindi and Indian English) |
+| **AWS Step Functions** | The ingest pipeline: transcribe → extract → check, with retries on Bedrock throttling and a catch-all that records the error on the draft |
+| **Amazon EventBridge Scheduler** | The 7 AM IST morning plan |
+| **AWS Lambda + API Gateway** | 14-route HTTP API, pipeline steps, morning job (Python 3.12) |
+| **Amazon DynamoDB** | Shop settings and orders (on-demand) |
+| **Amazon S3 + CloudFront** | Private upload inbox (presigned URLs, 30-day expiry), morning audio, and the installable web app |
+| **AWS CDK (Python)** | All of the above as one stack: `infra/stacks/seasonrush_stack.py` |
 
-```
-Phone (PWA on CloudFront) ──Share/record──▶ POST /uploads ─▶ presigned PUT to S3 inbox/
-        │                                   POST /ingest ──▶ Step Functions IngestWorkflow
-        │ polls GET /orders/{id}                               ├─ voice? Transcribe (te/hi/en auto)
-        ▼                                                      ├─ Extract: Claude on Bedrock (quotes per field)
-  draft card + verdict  ◀── DynamoDB (Orders, Shops) ◀────────└─ Check: capacity engine (plain Python)
-  POST /check (other date) · POST /orders/{id}/confirm
-```
+**Why the AI doesn't decide whether an order fits.** A wrong "yes" means a bride without a blouse. The capacity check is deterministic code with tests, so the same orders always give the same answer and the reason is shown in hours. Claude does what it is good at: reading messy multilingual messages and writing friendly ones.
 
-## Setup
+### The capacity check
 
-Needs Python 3.12+, Node 18+, and the AWS CLI logged in (`aws sts get-caller-identity` works).
+Every open order becomes tasks (garment × quantity × the shop's hours for that garment, minus work already done). Tasks are scheduled **earliest-deadline-first** into each working day, finishing one working day before delivery for the trial. A new order **fits** if it finishes on time and no existing order becomes late.
 
-**Windows (PowerShell), into `C:\Users\Kalle\Desktop\SeasonRush`:**
-```powershell
-cd C:\Users\Kalle\Desktop
-git clone https://github.com/likithareddykallem/SeasonRush SeasonRush
-cd SeasonRush
-py -m venv .venv
-.venv\Scripts\Activate.ps1
-pip install -r requirements-dev.txt
-pytest -q
-```
-**macOS/Linux:** same, with `python3 -m venv .venv && source .venv/bin/activate`.
+If it doesn't fit, the answer names the deadline that breaks and its numbers ("65.5 h due by 21 Dec, only 64 h"), searches up to 3 weeks for the earliest safe date, and tries moving each not-yet-started order by up to 3 days.
 
-Try the engine with no AWS at all:
+Season Pulse uses the classic feasibility condition for this kind of schedule: for every deadline, work due by then ≤ hours available until then. The smallest slack from a date onwards is the work you can still promise for that date. Property tests check that Pulse and the check agree, and that a refusal always shows more hours due than available.
+
+### Extraction you can check
+
+One Claude call returns a JSON-schema-validated draft. The prompt gives Claude today's date, so it can turn "kal", "day after tomorrow" and "22nd" into real dates. Every value has a `source` quote. `post_check()` then checks the draft in plain Python, and flags:
+- any value whose quote isn't actually in the transcript;
+- implausible measurements (centimetres are converted to inches before the range check);
+- dates in the past;
+- an advance bigger than the price;
+- phone numbers that aren't valid Indian mobiles.
+
+The tailor sees flagged fields in yellow, edits anything, and confirms.
+
+## Accuracy
+
+13 hand-written test messages in Telugu, romanised Telugu, Hindi, Hinglish and English, with the hard cases tailors really send: two garments in one note, centimetres, "kal", no date at all, "same as last time", a father-and-son order, and a trial date separate from delivery. See [`eval/`](eval/README.md).
+
+<!-- Filled in by: python scripts/eval_extraction.py --write  (see eval/RESULTS.md). Do not type numbers by hand. -->
+**Results: run `python scripts/eval_extraction.py --write` against Bedrock and paste the summary from [`eval/RESULTS.md`](eval/RESULTS.md) here.**
+
+## Try it
+
+**No AWS needed** (fake Claude, in-memory data, the demo shop with 27 orders on 17 Dec):
 ```bash
-python scripts/what_if.py --pulse
-python scripts/what_if.py --item lehenga --date 2026-12-28
+python -m venv .venv && source .venv/bin/activate      # Windows: py -m venv .venv; .venv\Scripts\Activate.ps1
+pip install -r requirements-dev.txt
+python scripts/dev_server.py --fake                    # terminal 1
+cd web && npm install && npm run dev                   # terminal 2 → http://localhost:5173
+```
+Type any message in **New order** to see "Not by 22 Dec … Offer 25 Dec".
+
+**Deploy to your AWS account** (Bedrock access to Claude, Python 3.12, Node 20+):
+```bash
+cd web && npm run build && cd ../infra
+npx aws-cdk@2 deploy SeasonRushStack -c pin=1234 -c demoToday=2026-12-17
+cd .. && python scripts/seed_demo.py --reset && python scripts/smoke_api.py --pin 1234
+```
+Open the printed `AppUrl` in Chrome on Android, enter the PIN in Settings, then **Add to home screen**. After that, Season Rush appears in WhatsApp's Share menu. Full walkthrough: [`TEAMMATE_SETUP.md`](TEAMMATE_SETUP.md).
+
+**Tests:**
+```bash
+pytest -q                                  # engine, extraction checks, API, pipeline, AWS (moto), CDK routes
+cd web && npm run build                    # typecheck + build
+node e2e/app.e2e.mjs                       # 11 Playwright checks (needs dev_server.py --fake + vite preview)
 ```
 
-## Day 1 + Day 2: what you need to do
+## Privacy
+- Voice notes, photos and transcripts are deleted from S3 after 30 days. Buckets are private, encrypted and HTTPS-only. Uploads use 15-minute presigned URLs.
+- The API requires the shop PIN. Nothing is saved as an order until the tailor confirms.
+- Claude's customer messages are built only from the order's own facts. A balance is mentioned only if one is actually due.
+- No real customer data in this repository (`eval/private/` is gitignored).
 
-> **Step-by-step for the teammate with the Android phone, from installing tools to testing Share from WhatsApp: [`TEAMMATE_SETUP.md`](TEAMMATE_SETUP.md).**
+## Honest limitations
+- **No Telugu voice in Amazon Polly** (as of Dec 2026), so Telugu shops get the morning plan as text. Hindi and English get audio.
+- **WhatsApp:** no WhatsApp Business API (it needs Meta business approval). Messages come in through the phone's Share button and go out through `wa.me` click-to-chat links; the tailor taps Send.
+- **Share from WhatsApp works on Android** (Chrome's Web Share Target). On iPhone, use 🎙️ record, 📎 upload or ⌨️ paste in the app.
+- One shop per deployment, protected by a PIN (no user accounts yet).
+- Item hours are the shop's own estimates; the plan is only as good as those numbers (they are editable in Settings).
 
-Run these on your laptop in `C:\Users\Kalle\Desktop\SeasonRush` with the venv active (`.venv\Scripts\Activate.ps1`). If you cloned on Day 1, run `git pull` first.
+## Built with Claude Code
 
-**A. Talk to 1–2 tailors (most important, do it first).** Use the 6 questions in `PLAN.md` §0. Put their real hours per item in `backend/seasonrush/catalog.py`. Ask for 2–3 voice notes or measurement-slip photos you may test with; save them in `eval/private/` (never committed). Ask if you may film them for 20 seconds on Dec 20.
-
-**B. Try the whole app with no AWS (5 minutes).** Two terminals:
-```powershell
-python scripts/dev_server.py --fake
-```
-```powershell
-cd web; npm install; npm run dev
-```
-Open the address Vite prints (http://localhost:5173), tap ⌨️, paste any message, and you should get *"Not by 22 Dec … Offer 25 Dec"*. Tap Offer, then Confirm. (`--fake` returns a canned order; drop `--fake` to use real Claude once step C works.)
-
-**C. Bedrock.** AWS console → Amazon Bedrock → Model access → request **Claude Opus 5.5** and **Claude Sonnet 5.5**. Then:
-```powershell
-python scripts/smoke_bedrock.py
-python scripts/ingest_local.py eval/samples/te_sneha_blouse.txt
-python scripts/eval_extraction.py
-```
-You want `WORKS anthropic.claude-opus-5-5`, a draft with 🔍 quotes, and an accuracy table. If only Sonnet works, deploy with `-c extractModel=anthropic.claude-sonnet-5-5` below.
-
-**D. Deploy everything (API, pipeline, app).** Pick a 4-digit shop PIN.
-```powershell
-$env:SEASONRUSH_REGION="ap-south-1"
-cd web; npm run build; cd ..
-cd infra; npx aws-cdk@2 bootstrap; npx aws-cdk@2 deploy SeasonRushStack -c pin=1234 -c demoToday=2026-12-17; cd ..
-python scripts/seed_demo.py --reset
-python scripts/smoke_api.py --pin 1234
-```
-- The first deploy builds a Lambda layer with pip (about a minute, no Docker needed).
-- `demoToday=2026-12-17` freezes the app's clock on the demo day so the 27 seeded orders tell the "Offer 25 Dec" story. Deploy without it to use the real date with your own orders.
-- `smoke_api.py` should end with `📅 Not by 22 Dec … Offer 25 Dec` and `POST /check 2026-12-25 -> fits=True`. If it says `failed`, open Step Functions → IngestWorkflow in the AWS console: the failed step shows the error.
-- Try a real voice note through the cloud: `python scripts/smoke_api.py --pin 1234 --file eval/private/<note>.opus`
-
-**E. On the Android phone (Milestone 2).**
-1. Open the `AppUrl` that the deploy printed (https://….cloudfront.net) in **Chrome**.
-2. ⚙️ Settings → enter the PIN → Save. Pick తెలుగు / हिंदी / English.
-3. Chrome menu ⋮ → **Add to home screen / Install app**. (Share only works from the installed app.)
-4. In WhatsApp, long-press a voice note → Share → **Season Rush**. You should see *Listening… Reading… Checking your calendar…* and then the draft.
-5. Also try 🎙️ record, 📎 a slip photo, and ⌨️ a pasted message.
-
-**F. Send me:** the output of C and D, what happened on the phone in E (a screenshot of anything wrong), and the tailor's answers. Day 3 starts from those.
+Claude Code wrote most of this codebase with us: it ran the tests, the CDK synth and a Playwright pass over every screen after each change. Those checks caught real bugs before the demo. One example: a refusal that showed "63.5 h due, only 64 h available" because the deadline that actually broke was a later order's. Claude on Amazon Bedrock runs inside the product. The project conventions are in [`CLAUDE.md`](CLAUDE.md), the design and plan in [`PLAN.md`](PLAN.md), and how we worked in [`BUILD_WITH_CLAUDE.md`](BUILD_WITH_CLAUDE.md).
 
 ## Configuration
 
 | Variable | Default | Meaning |
 |---|---|---|
 | `BEDROCK_REGION` | `us-east-1` | Region where Claude is enabled on Bedrock |
-| `SEASONRUSH_REGION` | `AWS_REGION` or `ap-south-1` | Region for S3, DynamoDB, Transcribe |
-| `EXTRACT_MODEL` | `anthropic.claude-opus-5-5` | Mantle model ID (no `us.`/`global.` prefix) |
+| `SEASONRUSH_REGION` | `AWS_REGION` or `ap-south-1` | Region for S3, DynamoDB, Transcribe, Polly |
+| `EXTRACT_MODEL` | `anthropic.claude-opus-5-5` | Bedrock model ID for extraction |
+| `MESSAGE_MODEL` | = `EXTRACT_MODEL` | Model for the morning summary and customer messages |
 | `EXTRACT_EFFORT` | `medium` | `low` = faster, cheaper |
 | `TRANSCRIBE_LANGUAGES` | `te-IN,hi-IN,en-IN` | Languages Transcribe chooses between |
-| `INBOX_BUCKET` | stack output | Override the upload bucket |
 
-Deploy options (`-c key=value`): `pin` (shop PIN the app must send), `demoToday` (freeze the clock for the demo), `bedrockRegion`, `extractModel`.
-
-## How the capacity check works
-
-Every open order becomes tasks (garment × quantity × hours per garment). Tasks are scheduled **earliest-deadline-first** into each day's working hours (owner + helpers, Sundays and holidays off), finishing one working day before delivery for the trial. A new order **fits** if it finishes on time and no existing order becomes late. If not, Season Rush searches for the earliest safe delivery date, and for one not-yet-started order that could move by up to 3 days instead. Season Pulse uses the classic feasibility condition for this kind of schedule (work due by every deadline ≤ hours available until then). That gives "hours you can still promise" for each date, and a test checks it agrees with the capacity check on 40 random shops.
-
-No AI decides whether an order fits. The AI only reads messages and writes messages.
-
-## Privacy
-- Voice notes, photos and transcripts are deleted from S3 after 30 days. Storage is encrypted, and the bucket is private and HTTPS-only.
-- Real customer data is never committed (`eval/private/` is gitignored).
-- The API needs the shop PIN (`x-pin` header) when deployed with `-c pin=…`. Uploads go straight to S3 through 15-minute presigned URLs. No order is saved until the tailor taps Confirm.
-
-Built with Claude Code.
+Deploy options (`-c key=value`): `pin`, `demoToday` (freeze the clock for the demo), `bedrockRegion`, `extractModel`.
