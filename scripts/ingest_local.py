@@ -17,12 +17,11 @@ from zoneinfo import ZoneInfo
 
 import _bootstrap  # noqa: F401
 import anthropic
-import boto3
 from seasonrush import config
 from seasonrush.capacity import check_new_order, explain
 from seasonrush.extract import ExtractionError, extract_order, make_client, to_order
 from seasonrush.seed import DEMO_TODAY, demo_orders, demo_shop
-from seasonrush.transcribe import MEDIA_FORMATS, transcribe, upload_key
+from seasonrush.transcribe import MEDIA_FORMATS
 
 IMAGES = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp"}
 ROOT = Path(__file__).resolve().parents[1]
@@ -51,19 +50,10 @@ def main() -> int:
 
     text, images, kind, lang = None, [], "text", None
     if ext in MEDIA_FORMATS:
-        from aws_helpers import inbox_bucket
+        from aws_helpers import transcribe_file
 
-        bucket = inbox_bucket()
-        key = upload_key(path.name)
-        s3 = boto3.client("s3", region_name=config.AWS_REGION)
-        s3.upload_file(str(path), bucket, key)
-        print(f"🎙️  Listening… (s3://{bucket}/{key})")
-        tr = transcribe(
-            bucket,
-            key,
-            transcribe_client=boto3.client("transcribe", region_name=config.AWS_REGION),
-            s3_client=s3,
-        )
+        print(f"🎙️  Listening… ({config.STT_PROVIDER})")
+        tr = transcribe_file(path)
         text, kind, lang = tr["text"], "voice", tr["language"]
         print(f"   language={lang} (score {tr['language_score']})\n   transcript: {text}\n")
     elif ext in IMAGES:
@@ -89,11 +79,11 @@ def main() -> int:
         print(f"❌ {e}")
         return 1
     except anthropic.APIStatusError as e:
-        print(f"❌ Bedrock returned HTTP {e.status_code}: {e.message}")
-        print("   Run scripts/smoke_bedrock.py: check AWS credentials, BEDROCK_REGION and Model access.")
+        print(f"❌ Claude ({config.LLM_PROVIDER}) returned HTTP {e.status_code}: {e.message}")
+        print("   Run scripts/smoke_ai.py: it checks keys, credentials and model access.")
         return 1
     except anthropic.APIConnectionError as e:
-        print(f"❌ Could not reach Bedrock: {e}")
+        print(f"❌ Could not reach Claude: {e}")
         return 1
 
     unc = draft["uncertain_fields"]

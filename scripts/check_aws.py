@@ -121,7 +121,7 @@ def c_stack() -> dict:
     return outs
 
 
-@check("Bedrock: Claude structured output")
+@check(f"Claude structured output ({config.LLM_PROVIDER})")
 def c_bedrock():
     from seasonrush.extract import make_client
 
@@ -144,7 +144,7 @@ def c_bedrock():
             messages=[{"role": "user", "content": "రెండు బ్లౌజులు: how many?"}],
         )
         text = next((b.text for b in r.content if b.type == "text"), "")
-        ok("Bedrock: Claude structured output", f"{model} ({config.BEDROCK_REGION}) -> {text}")
+        ok(f"Claude structured output ({config.LLM_PROVIDER})", f"{model} -> {text}")
 
 
 @check("Polly: Hindi voice")
@@ -270,7 +270,7 @@ def c_text(api: Api):
         (ok if v2["fits"] else bad)("Offered date really fits", f"{v['suggested_date']} fits={v2['fits']}")
 
 
-@check("Voice note: Polly → S3 → Transcribe → Claude")
+@check(f"Voice note: Polly → S3 → {config.STT_PROVIDER} → Claude")
 def c_voice(api: Api):
     import boto3
 
@@ -298,7 +298,7 @@ def c_voice(api: Api):
         and (d["delivery_date"] or {}).get("value") == "2026-12-24"
     )
     (ok if good else warn)(
-        "Voice note: Polly → S3 → Transcribe → Claude",
+        f"Voice note: Polly → S3 → {config.STT_PROVIDER} → Claude",
         f"{rec['_seconds']}s, heard: {(rec.get('transcript') or '')[:90]!r} -> {d['customer']['language']}, "
         f"{items}, {(d['delivery_date'] or {}).get('value')}",
     )

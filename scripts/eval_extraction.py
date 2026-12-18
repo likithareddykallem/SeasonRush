@@ -91,19 +91,9 @@ def load_input(path: Path) -> dict:
     if ext in IMAGES:
         return {"images": [(path.read_bytes(), IMAGES[ext])], "kind": "photo", "text": None}
     if ext in MEDIA_FORMATS:
-        import boto3
-        from aws_helpers import inbox_bucket
-        from seasonrush.transcribe import transcribe, upload_key
+        from aws_helpers import transcribe_file
 
-        bucket, key = inbox_bucket(), upload_key(path.name)
-        s3 = boto3.client("s3", region_name=config.AWS_REGION)
-        s3.upload_file(str(path), bucket, key)
-        tr = transcribe(
-            bucket,
-            key,
-            transcribe_client=boto3.client("transcribe", region_name=config.AWS_REGION),
-            s3_client=s3,
-        )
+        tr = transcribe_file(path)
         return {"text": tr["text"], "kind": "voice", "detected_language": tr["language"], "images": []}
     return {"text": path.read_text(encoding="utf-8"), "kind": "text", "images": []}
 
@@ -129,7 +119,7 @@ def main() -> int:
             rows.append((name, path.suffix, None, str(e)))
             continue
         except (anthropic.APIStatusError, anthropic.APIConnectionError) as e:
-            print(f"Bedrock call failed: {e}. Run scripts/smoke_bedrock.py first.")
+            print(f"Claude call failed ({config.LLM_PROVIDER}): {e}. Run scripts/smoke_ai.py first.")
             return 1
         times.append(time.time() - t0)
         res = score(draft, exp)

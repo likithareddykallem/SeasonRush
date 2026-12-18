@@ -67,6 +67,8 @@ def build_deps(fake: bool, real_today: bool) -> tuple[Deps, dict]:
         import boto3
         from seasonrush import config
         from seasonrush.extract import make_client
+        from seasonrush.keys import api_key
+        from seasonrush.stt_sarvam import transcribe_bytes
         from seasonrush.transcribe import transcribe as aws_transcribe
 
         client = make_client()
@@ -85,6 +87,8 @@ def build_deps(fake: bool, real_today: bool) -> tuple[Deps, dict]:
             return r["AudioStream"].read()
 
         def transcribe(key):
+            if config.STT_PROVIDER == "sarvam":
+                return transcribe_bytes(blobs[key], key, api_key=api_key("SARVAM_API_KEY"))
             from aws_helpers import inbox_bucket
 
             bucket, s3 = inbox_bucket(), boto3.client("s3", region_name=config.AWS_REGION)
@@ -189,7 +193,9 @@ def main() -> int:
     args = ap.parse_args()
     PORT = args.port
     Handler.deps, Handler.blobs = build_deps(args.fake, args.real_today)
-    mode = "FAKE (no AWS)" if args.fake else "real Claude on Bedrock"
+    from seasonrush import config
+
+    mode = "FAKE (no AWS)" if args.fake else f"real: {config.LLM_PROVIDER} + {config.STT_PROVIDER}"
     print(f"Season Rush dev API on http://localhost:{PORT}  [{mode}]  today={Handler.deps.today()}")
     print(f"Data is in memory: {len(Handler.deps.store.list_records())} demo orders. Ctrl+C to stop.")
     ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()
