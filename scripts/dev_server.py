@@ -18,7 +18,7 @@ from urllib.parse import unquote
 
 import _bootstrap  # noqa: F401
 from seasonrush import api
-from seasonrush.pipeline import Deps, ensure_shop, run_inline
+from seasonrush.pipeline import Deps, ensure_shop, run_inline, run_morning
 from seasonrush.seed import DEMO_TODAY, demo_orders
 from seasonrush.store import MemoryStore, order_to_dict
 
@@ -42,12 +42,23 @@ def build_deps(fake: bool, real_today: bool) -> tuple[Deps, dict]:
         def today():
             return DEMO_TODAY
 
+    def speak(text: str, lang: str) -> bytes | None:
+        return None  # fake mode: no voice, the app shows the text
+
     if fake:
         from tests.fakes import SNEHA, FakeClaude
 
+        class DevFake(FakeClaude):
+            """Extraction gets the canned order; messages get an error, so the templates are used."""
+
+            def create(self, **kwargs):
+                if "format" not in kwargs.get("output_config", {}):
+                    raise RuntimeError("fake mode: use the template")
+                time.sleep(2)  # so the progress line is visible
+                return super().create(**kwargs)
+
         def claude():
-            time.sleep(2)  # so the progress line is visible
-            return FakeClaude(SNEHA)
+            return DevFake(SNEHA)
 
         def transcribe(key):
             time.sleep(2)
@@ -62,6 +73,16 @@ def build_deps(fake: bool, real_today: bool) -> tuple[Deps, dict]:
 
         def claude():
             return client
+
+        def speak(text: str, lang: str) -> bytes | None:
+            voice = config.POLLY_VOICES.get(lang)
+            if not voice:
+                return None
+            polly = boto3.client("polly", region_name=config.AWS_REGION)
+            r = polly.synthesize_speech(
+                Text=text, VoiceId=voice[0], Engine=voice[1], LanguageCode=voice[2], OutputFormat="mp3"
+            )
+            return r["AudioStream"].read()
 
         def transcribe(key):
             from aws_helpers import inbox_bucket
@@ -80,10 +101,14 @@ def build_deps(fake: bool, real_today: bool) -> tuple[Deps, dict]:
         read_blob=lambda k: blobs[k],
         transcribe=transcribe,
         presign_put=lambda k, ct: f"http://localhost:{PORT}/_blob/{k}",
+        write_blob=lambda k, data, ct: blobs.__setitem__(k, data),
+        presign_get=lambda k: f"http://localhost:{PORT}/_blob/{k}",
+        speak=speak,
     )
     deps.start_ingest = lambda state: threading.Thread(
         target=run_inline, args=(deps, state), daemon=True
     ).start()
+    deps.start_morning = lambda: threading.Thread(target=run_morning, args=(deps,), daemon=True).start()
     return deps, blobs
 
 
@@ -105,13 +130,24 @@ class Handler(BaseHTTPRequestHandler):
         return self.rfile.read(int(self.headers.get("content-length") or 0))
 
     def do_PUT(self):
-        if not self.path.startswith("/_blob/"):
-            return self._send(404, {"error": "not found"})
-        self.blobs[unquote(self.path[len("/_blob/") :])] = self._body()
-        self._send(200, {})
+        if self.path.startswith("/_blob/"):
+            self.blobs[unquote(self.path[len("/_blob/") :])] = self._body()
+            return self._send(200, {})
+        return self._api("PUT")
 
     def do_GET(self):
-        self._api("GET")
+        if self.path.startswith("/_blob/"):
+            data = self.blobs.get(unquote(self.path[len("/_blob/") :]))
+            if data is None:
+                return self._send(404, {"error": "not found"})
+            self.send_response(200)
+            self._cors()
+            self.send_header("content-type", "audio/mpeg")
+            self.send_header("content-length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+            return None
+        return self._api("GET")
 
     def do_POST(self):
         self._api("POST")
@@ -124,7 +160,7 @@ class Handler(BaseHTTPRequestHandler):
                 event = {
                     "routeKey": f"{m} {p}",
                     "headers": dict(self.headers),
-                    "body": self._body().decode("utf-8") if method == "POST" else None,
+                    "body": self._body().decode("utf-8") if method in ("POST", "PUT") else None,
                     "pathParameters": match.groupdict() or None,
                 }
                 r = api.handle(self.deps, event)
