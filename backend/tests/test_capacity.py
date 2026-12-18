@@ -132,3 +132,22 @@ def test_pulse_agrees_with_check(seed):
         item = rnd.choice(types)
         fits = check_new_order(s, orders, order("n", item, 1, d), MON).fits
         assert fits == (s.hours_for(item) <= pulse[d].promisable_hours + 1e-6), (d, item)
+
+
+@pytest.mark.parametrize("seed", range(40))
+def test_refusal_numbers_really_are_over(seed):
+    """'Not by X: N h due, only M h available' must always show N > M, even when the break is a later order."""
+    rnd = random.Random(1000 + seed)
+    s = shop(helpers=rnd.randint(0, 1), buffer_days=rnd.randint(0, 1))
+    types = ["blouse", "lehenga", "other"]
+    orders = [
+        order(f"o{i}", rnd.choice(types), rnd.randint(1, 3), MON + timedelta(days=rnd.randint(1, 20)), seq=i)
+        for i in range(rnd.randint(5, 14))
+    ]
+    if plan(s, orders, MON).late:
+        return
+    for _ in range(5):
+        d = MON + timedelta(days=rnd.randint(1, 20))
+        v = check_new_order(s, orders, order("n", rnd.choice(types), rnd.randint(1, 2), d), MON)
+        if not v.fits:
+            assert v.booked_hours > v.available_hours, (d, v)
