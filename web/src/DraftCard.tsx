@@ -196,7 +196,7 @@ export function DraftCard({ rec, shop, lang, onSaved, onError }: Props) {
         <Field key={i} label={`${t(lang, "items")} ${items.length > 1 ? i + 1 : ""}`} source={d.items[i]?.source} flagged={flagged.has(`items[${i}]`)} problem={problem(`items[${i}]`)} lang={lang}>
           <div className="mt-1 flex gap-2">
             <select
-              className={`${input} mt-0 flex-1`}
+              className={`${input} mt-0 min-w-0 flex-1`}
               value={it.type}
               onChange={(e) => setItems(items.map((x, j) => (j === i ? { ...x, type: e.target.value } : x)))}
             >
@@ -207,7 +207,7 @@ export function DraftCard({ rec, shop, lang, onSaved, onError }: Props) {
               ))}
             </select>
             <input
-              className={`${input} mt-0 w-20 text-center`}
+              className="w-20 shrink-0 rounded-lg border border-stone-300 px-3 py-3 text-center text-lg"
               type="number"
               min={1}
               value={it.qty}
