@@ -33,6 +33,11 @@ class Deps:
     transcribe: Callable[[str], dict] = lambda key: {}
     presign_put: Callable[[str, str], str] = lambda key, content_type: ""
     start_ingest: Callable[[dict], None] = lambda state: None
+    # Day 3: morning plan audio and customer messages
+    write_blob: Callable[[str, bytes, str], None] = lambda key, data, content_type: None
+    presign_get: Callable[[str], str] = lambda key: ""
+    speak: Callable[[str, str], bytes | None] = lambda text, lang: None  # Polly; None = no voice
+    start_morning: Callable[[], None] = lambda: None
 
 
 def kind_of(key: str | None) -> str:
@@ -148,3 +153,29 @@ def run_inline(deps: Deps, state: dict) -> None:
                 "error": {"Error": type(e).__name__, "Cause": json.dumps({"errorMessage": str(e)})},
             },
         )
+
+
+# --------------------------------------------------------------------------- morning plan (Day 3)
+def run_morning(deps: Deps) -> dict:
+    """Build today's plan text (Claude, template fallback), speak it with Polly if there is a voice
+    for the shop's language, and save it. Runs at 07:00 IST (EventBridge Scheduler) or on demand."""
+    from seasonrush.messages import build_morning
+
+    shop = ensure_shop(deps.store)
+    orders = orders_of(deps.store.list_records())
+    try:
+        client = deps.claude()
+    except Exception:  # noqa: BLE001 - no client -> template text
+        client = None
+    m = build_morning(client, shop, orders, deps.today())
+    audio = None
+    try:
+        audio = deps.speak(m["summary"], m["lang"])
+    except Exception:  # noqa: BLE001 - audio is a bonus; the text always shows
+        audio = None
+    if audio:
+        key = f"audio/{m['date']}-{m['lang']}-{m['generated_at'][-8:].replace(':', '')}.mp3"
+        deps.write_blob(key, audio, "audio/mpeg")
+        m["audio_key"] = key
+    deps.store.put_meta("morning", m)
+    return m

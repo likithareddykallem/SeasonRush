@@ -23,3 +23,10 @@ ORDERS_TABLE = os.environ.get("ORDERS_TABLE", "seasonrush-orders")
 STATE_MACHINE_ARN = os.environ.get("STATE_MACHINE_ARN", "")
 # Demo clock: TODAY=2026-12-17 replays the demo story on any day. Empty = real date in India.
 TODAY = os.environ.get("TODAY", "")
+
+# Day 3: morning plan + customer messages (short texts: low effort, short timeout, template fallback).
+MESSAGE_MODEL = os.environ.get("MESSAGE_MODEL", EXTRACT_MODEL)
+MESSAGE_TIMEOUT_S = float(os.environ.get("MESSAGE_TIMEOUT_S", "20"))
+# Polly voices per interface language. Polly has no Telugu voice (checked Dec 2026): Telugu = text only.
+POLLY_VOICES = {"hi": ("Kajal", "neural", "hi-IN"), "en": ("Kajal", "neural", "en-IN")}
+MORNING_FUNCTION = os.environ.get("MORNING_FUNCTION", "")
