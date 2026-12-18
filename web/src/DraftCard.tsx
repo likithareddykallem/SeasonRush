@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { api, ApiError, type Draft, type Edits, type OrderRecord, type Shop, type Verdict } from "./api";
+import { api, ApiError, waLink, type Draft, type Edits, type OrderRecord, type Shop, type Verdict } from "./api";
 import { fmtDate, itemLabel, t, type Key, type Lang } from "./strings";
 
 type Props = { rec: OrderRecord; shop: Shop | null; lang: Lang; onSaved: () => void; onError: (e: unknown) => void };
@@ -16,12 +16,6 @@ const EMPTY: Draft = {
   questions_for_tailor: [],
   checks: [],
 };
-
-function waLink(phone: string, text: string): string {
-  let digits = phone.replace(/\D/g, "");
-  if (digits.length === 10) digits = `91${digits}`;
-  return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
-}
 
 function Quote({ source, lang }: { source: string | null | undefined; lang: Lang }) {
   return (

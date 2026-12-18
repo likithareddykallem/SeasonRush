@@ -59,6 +59,44 @@ export type Shop = {
   buffer_days: number;
   catalog: Record<string, number>;
 };
+export type TodayItem = {
+  order_id: string;
+  customer: string;
+  item_type: string;
+  piece: number;
+  hours: number;
+  delivery_date: string;
+  finishes_today: boolean;
+};
+export type Morning = { date: string; lang: string; summary: string; by: string; generated_at: string; audio_url?: string };
+export type TodayResp = {
+  today: string;
+  capacity: number;
+  hours_planned: number;
+  items: TodayItem[];
+  trials: (OrderRecord & { balance_due: number | null })[];
+  deliveries: (OrderRecord & { balance_due: number | null })[];
+  at_risk: { order_id: string; customer: string }[];
+  money_week: { total: number; orders: { order_id: string; customer: string; delivery_date: string; balance_due: number }[] };
+  morning: Morning | null;
+};
+export type PulseDay = {
+  day: string;
+  capacity: number;
+  promisable_hours: number;
+  status: "closed" | "free" | "busy" | "almost_full" | "full";
+  deliveries: { order_id: string; customer: string }[];
+  late_risk: boolean;
+};
+export type NotifyEvent = "trial" | "ready" | "delay";
+export type ShopPatch = Partial<Omit<Shop, "catalog">> & { catalog?: Record<string, number>; preset?: "tailor" | "baker" };
+
+export function waLink(phone: string | undefined, text: string): string {
+  let digits = (phone || "").replace(/\D/g, "");
+  if (digits.length === 10) digits = `91${digits}`;
+  return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
+}
+
 export type Edits = {
   customer?: string;
   phone?: string;
@@ -177,6 +215,22 @@ export const api = {
     call<{ order: OrderRecord }>("POST", `/orders/${encodeURIComponent(id)}/confirm`, edits),
   check: (orderId: string, delivery_date: string) =>
     call<{ verdict: Verdict }>("POST", "/check", { orderId, delivery_date }),
+  today: () => call<TodayResp>("GET", "/today"),
+  makeMorning: () => call<{ started: boolean }>("POST", "/morning"),
+  pulse: () => call<{ today: string; days: PulseDay[] }>("GET", "/pulse"),
+  saveShop: (patch: ShopPatch) => call<{ shop: Shop }>("PUT", "/shop", patch),
+  notify: (id: string, event: NotifyEvent, new_date?: string) =>
+    call<{ text: string; link: string; by: string; order: OrderRecord }>("POST", `/orders/${encodeURIComponent(id)}/notify`, {
+      event,
+      new_date,
+    }),
+  setStatus: (id: string, status: string) =>
+    call<{ order: OrderRecord }>("POST", `/orders/${encodeURIComponent(id)}/status`, { status }),
+  progress: (id: string, item_type: string, delta_hours: number) =>
+    call<{ order: OrderRecord; line_done: boolean }>("POST", `/orders/${encodeURIComponent(id)}/progress`, {
+      item_type,
+      delta_hours,
+    }),
   ingestText: (text: string) => call<{ orderId: string }>("POST", "/ingest", { text }),
 
   async ingestFile(blob: Blob, name: string): Promise<{ orderId: string }> {
