@@ -2,10 +2,12 @@ import { useCallback, useEffect, useState } from "react";
 import { api, ApiError, type Shop } from "./api";
 import { NewOrder, type Incoming } from "./NewOrder";
 import { Orders } from "./Orders";
+import { Pulse } from "./Pulse";
 import { Settings } from "./Settings";
+import { Today } from "./Today";
 import { t, type Lang } from "./strings";
 
-type Tab = "new" | "orders" | "settings";
+type Tab = "today" | "new" | "orders" | "pulse" | "settings";
 
 /** Pick up a file/text that the service worker parked after a WhatsApp share. */
 async function takeShared(): Promise<Incoming | null> {
@@ -22,7 +24,7 @@ async function takeShared(): Promise<Incoming | null> {
 
 export default function App() {
   const [lang, setLangState] = useState<Lang>((localStorage.getItem("sr.lang") as Lang) || "te");
-  const [tab, setTab] = useState<Tab>("new");
+  const [tab, setTab] = useState<Tab>("today");
   const [shop, setShop] = useState<Shop | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [incoming, setIncoming] = useState<Incoming | null>(null);
@@ -67,8 +69,10 @@ export default function App() {
   }, []);
 
   const tabs: { id: Tab; icon: string; label: string }[] = [
-    { id: "new", icon: "＋", label: t(lang, "tabNew") },
+    { id: "today", icon: "☀️", label: t(lang, "tabToday") },
     { id: "orders", icon: "📋", label: t(lang, "tabOrders") },
+    { id: "new", icon: "＋", label: t(lang, "tabNew") },
+    { id: "pulse", icon: "📅", label: t(lang, "tabPulse") },
     { id: "settings", icon: "⚙️", label: t(lang, "tabSettings") },
   ];
 
@@ -90,27 +94,31 @@ export default function App() {
         {tab === "new" && (
           <NewOrder lang={lang} shop={shop} incoming={incoming} onConsumed={() => setIncoming(null)} onError={onError} />
         )}
+        {tab === "today" && <Today lang={lang} onError={onError} />}
         {tab === "orders" && <Orders lang={lang} onError={onError} />}
+        {tab === "pulse" && <Pulse lang={lang} shop={shop} onError={onError} />}
         {tab === "settings" && (
           <Settings
             lang={lang}
             setLang={setLang}
             shop={shop}
-            onSaved={() => {
+            onError={onError}
+            onSaved={(s) => {
               setError(null);
-              loadShop();
+              if (s) setShop(s);
+              else loadShop();
             }}
           />
         )}
       </main>
 
-      <nav className="fixed inset-x-0 bottom-0 mx-auto grid max-w-lg grid-cols-3 border-t border-stone-200 bg-white pb-[env(safe-area-inset-bottom)]">
+      <nav className="fixed inset-x-0 bottom-0 mx-auto grid max-w-lg grid-cols-5 border-t border-stone-200 bg-white pb-[env(safe-area-inset-bottom)]">
         {tabs.map((x) => (
           <button
             key={x.id}
             type="button"
             onClick={() => setTab(x.id)}
-            className={`flex flex-col items-center py-3 text-sm ${tab === x.id ? "font-bold text-orange-900" : "text-stone-500"}`}
+            className={`flex flex-col items-center py-2 text-xs ${tab === x.id ? "font-bold text-orange-900" : "text-stone-500"}`}
           >
             <span className="text-2xl">{x.icon}</span>
             {x.label}
