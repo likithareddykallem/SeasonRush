@@ -8,6 +8,15 @@ Day 2 routes:
     GET  /orders/{id}             draft or order, with stage, sources and capacity verdict
     POST /orders/{id}/confirm     save with the tailor's edits -> status confirmed
     POST /check                   {orderId, delivery_date} -> verdict for another date
+
+Day 3 routes:
+    PUT  /shop                    settings: hours, helpers, buffer, language, item hours, preset
+    GET  /today                   today's stitching list, trials, deliveries, money + morning plan
+    POST /morning                 (re)build the morning plan now (async; poll GET /today)
+    GET  /pulse                   Season Pulse: promisable hours per delivery date, next 30 days
+    POST /orders/{id}/notify      {event: trial|ready|delay, new_date?} -> message + wa.me link
+    POST /orders/{id}/status      {status} -> in_progress | trial | ready | delivered | cancelled
+    POST /orders/{id}/progress    {item_type, delta_hours} -> tick work done (re-plans)
 """
 
 import base64
@@ -15,14 +24,25 @@ import hmac
 import json
 import os
 import re
-from datetime import date
+from datetime import date, timedelta
 from typing import Any
 
+from seasonrush.capacity import plan
+from seasonrush.catalog import PRESETS
 from seasonrush.extract import to_order
-from seasonrush.models import Item, Order
+from seasonrush.messages import NOTIFY_EVENTS, build_notify
+from seasonrush.models import STATUSES, Item, Order
 from seasonrush.pipeline import Deps, ensure_shop, kind_of, verdict_for
-from seasonrush.store import new_order_id, order_from_dict, order_to_dict, orders_of, shop_to_dict
+from seasonrush.store import (
+    new_order_id,
+    order_from_dict,
+    order_to_dict,
+    orders_of,
+    shop_from_dict,
+    shop_to_dict,
+)
 from seasonrush.transcribe import upload_key
+from seasonrush.views import money_to_collect, season_pulse, today_list, whatsapp_link
 
 MAX_TEXT = 4000
 
@@ -208,6 +228,177 @@ def post_check(deps: Deps, event: dict) -> dict:
     return {"verdict": verdict_for(deps, rec.get("draft") or {}, oid, day.isoformat())}
 
 
+# ------------------------------------------------------------------------------ Day 3: daily use
+def _order(deps: Deps, oid: str) -> Order:
+    rec = _record(deps, oid)
+    if rec.get("status") == "draft" or not rec.get("delivery_date"):
+        raise HttpError(409, f"order {oid} is not confirmed yet")
+    return order_from_dict(rec)
+
+
+def _save(deps: Deps, o: Order) -> dict:
+    deps.store.update_record(o.id, **{k: v for k, v in order_to_dict(o).items() if k != "orderId"})
+    return order_to_dict(o)
+
+
+def put_shop(deps: Deps, event: dict) -> dict:
+    b = _body(event)
+    cur = shop_to_dict(ensure_shop(deps.store))
+    if b.get("preset"):
+        if b["preset"] not in PRESETS:
+            raise HttpError(400, f"preset must be one of {', '.join(PRESETS)}")
+        cur["catalog"] = dict(PRESETS[b["preset"]])
+    limits = {"hours_per_day": (0, 16), "helpers": (0, 20), "helper_hours": (0, 16), "buffer_days": (0, 7)}
+    for k, (lo, hi) in limits.items():
+        if k in b:
+            v = _num(b[k], k)
+            if v is None or not lo <= v <= hi:
+                raise HttpError(400, f"{k} must be between {lo} and {hi}")
+            cur[k] = v
+    if "name" in b:
+        cur["name"] = str(b["name"]).strip()[:60] or cur["name"]
+    if "language" in b:
+        if b["language"] not in ("te", "hi", "en"):
+            raise HttpError(400, "language must be te, hi or en")
+        cur["language"] = b["language"]
+    if "workdays" in b:
+        days = sorted({int(x) for x in b["workdays"] if 0 <= int(x) <= 6})
+        if not days:
+            raise HttpError(400, "at least one workday")
+        cur["workdays"] = days
+    if "catalog" in b and not b.get("preset"):
+        cat = {}
+        for k, v in dict(b["catalog"]).items():
+            h = _num(v, f"hours for {k}")
+            if not re.fullmatch(r"[a-z0-9_]{1,40}", str(k)) or h is None or not 0 < h <= 200:
+                raise HttpError(400, f"bad item {k!r}: hours must be between 0 and 200")
+            cat[str(k)] = h
+        if not cat:
+            raise HttpError(400, "the item list cannot be empty")
+        cat.setdefault("other", 3.0)
+        cur["catalog"] = cat
+    shop = shop_from_dict(cur)
+    deps.store.put_shop(shop)
+    return {"shop": shop_to_dict(shop)}
+
+
+def get_today(deps: Deps, event: dict) -> dict:
+    shop, today = ensure_shop(deps.store), deps.today()
+    orders = orders_of(deps.store.list_records())
+    by_id = {o.id: o for o in orders}
+    p = plan(shop, orders, today)
+    t = today_list(shop, orders, today, p)
+
+    def brief(oid: str) -> dict:
+        o = by_id[oid]
+        return {**order_to_dict(o), "balance_due": o.balance_due}
+
+    morning = deps.store.get_meta("morning")
+    if morning and morning.get("date") != today.isoformat():
+        morning = None  # yesterday's plan: don't show it
+    if morning and morning.get("audio_key"):
+        morning["audio_url"] = deps.presign_get(morning["audio_key"])
+    week = money_to_collect(orders, today, today + timedelta(days=6))
+    return {
+        "today": today.isoformat(),
+        "capacity": t["capacity"],
+        "hours_planned": t["hours_planned"],
+        "items": [
+            {
+                "order_id": i.order_id,
+                "customer": i.customer,
+                "item_type": i.item_type,
+                "piece": i.piece,
+                "hours": i.hours,
+                "delivery_date": i.delivery.isoformat(),
+                "finishes_today": i.finishes_today,
+            }
+            for i in t["items"]
+        ],
+        "trials": [brief(i) for i in t["trials"]],
+        "deliveries": [brief(i) for i in t["deliveries"]],
+        "at_risk": [{"order_id": i, "customer": by_id[i].customer} for i in t["at_risk"] if i in by_id],
+        "money_week": {
+            "total": week["total"],
+            "orders": [
+                {"order_id": oid, "customer": c, "delivery_date": d.isoformat(), "balance_due": bal}
+                for oid, c, d, bal in week["orders"]
+            ],
+        },
+        "morning": morning,
+    }
+
+
+def post_morning(deps: Deps, event: dict) -> dict:
+    deps.start_morning()
+    return {"started": True}
+
+
+def get_pulse(deps: Deps, event: dict) -> dict:
+    shop, today = ensure_shop(deps.store), deps.today()
+    orders = orders_of(deps.store.list_records())
+    names = {o.id: o.customer for o in orders}
+    return {
+        "today": today.isoformat(),
+        "days": [
+            {
+                "day": d.day.isoformat(),
+                "capacity": d.capacity,
+                "promisable_hours": d.promisable_hours,
+                "status": d.status,
+                "deliveries": [{"order_id": i, "customer": names.get(i, i)} for i in d.deliveries],
+                "late_risk": d.late_risk,
+            }
+            for d in season_pulse(shop, orders, today, days=35)
+        ],
+    }
+
+
+def notify(deps: Deps, event: dict, oid: str) -> dict:
+    b = _body(event)
+    ev = b.get("event")
+    if ev not in NOTIFY_EVENTS:
+        raise HttpError(400, f"event must be one of {', '.join(NOTIFY_EVENTS)}")
+    o = _order(deps, oid)
+    new_date = _day(b.get("new_date"), "new_date")
+    if ev == "delay" and new_date:
+        o.delivery_date = new_date  # the tailor moved the delivery: re-plan from now on
+        _save(deps, o)
+    try:
+        client = deps.claude()
+    except Exception:  # noqa: BLE001
+        client = None
+    msg = build_notify(client, ensure_shop(deps.store), o, ev, new_date)
+    return {**msg, "link": whatsapp_link(o.phone, msg["text"]), "order": order_to_dict(o)}
+
+
+def set_status(deps: Deps, event: dict, oid: str) -> dict:
+    status = _body(event).get("status")
+    if status not in STATUSES or status == "draft":
+        raise HttpError(400, f"status must be one of {', '.join(s for s in STATUSES if s != 'draft')}")
+    o = _order(deps, oid)
+    o.status = status
+    return {"order": _save(deps, o)}
+
+
+def progress(deps: Deps, event: dict, oid: str) -> dict:
+    """Tick (or untick) work on one item line: hours_done moves by delta_hours, kept within limits."""
+    b = _body(event)
+    o = _order(deps, oid)
+    delta = _num(b.get("delta_hours"), "delta_hours")
+    if delta is None:
+        raise HttpError(400, "send delta_hours")
+    shop = ensure_shop(deps.store)
+    line = next((i for i in o.items if i.type == b.get("item_type")), None)
+    if line is None:
+        raise HttpError(400, f"order {oid} has no {b.get('item_type')!r}")
+    full = shop.hours_for(line.type) * line.qty
+    line.hours_done = round(min(max(line.hours_done + delta, 0.0), full), 2)
+    if o.status == "confirmed" and line.hours_done > 0:
+        o.status = "in_progress"
+    return {"order": _save(deps, o), "line_done": line.hours_done >= full}
+
+
 ROUTES = {
     "GET /shop": get_shop,
     "POST /uploads": post_upload,
@@ -216,6 +407,13 @@ ROUTES = {
     "GET /orders/{id}": get_order,
     "POST /orders/{id}/confirm": confirm_order,
     "POST /check": post_check,
+    "PUT /shop": put_shop,
+    "GET /today": get_today,
+    "POST /morning": post_morning,
+    "GET /pulse": get_pulse,
+    "POST /orders/{id}/notify": notify,
+    "POST /orders/{id}/status": set_status,
+    "POST /orders/{id}/progress": progress,
 }
 
 
