@@ -20,6 +20,7 @@ from typing import Any
 import anthropic
 
 from seasonrush import config
+from seasonrush.keys import api_key
 from seasonrush.models import Item, Order, Shop
 
 SYSTEM_PROMPT = (Path(__file__).parent / "extract_prompt.md").read_text(encoding="utf-8")
@@ -30,7 +31,11 @@ class ExtractionError(RuntimeError):
     pass
 
 
-def make_client() -> anthropic.AnthropicBedrockMantle:
+def make_client() -> anthropic.Anthropic | anthropic.AnthropicBedrockMantle:
+    if config.LLM_PROVIDER == "anthropic":
+        return anthropic.Anthropic(
+            api_key=api_key("ANTHROPIC_API_KEY"), timeout=config.CLAUDE_TIMEOUT_S, max_retries=2
+        )
     return anthropic.AnthropicBedrockMantle(
         aws_region=config.BEDROCK_REGION, timeout=config.CLAUDE_TIMEOUT_S, max_retries=2
     )

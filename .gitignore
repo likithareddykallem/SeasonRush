@@ -8,6 +8,7 @@ node_modules/
 dist/
 .env
 *.env
+!.env.example
 out/
 eval/private/
 infra/.build/
