@@ -151,3 +151,10 @@ def test_refusal_numbers_really_are_over(seed):
         v = check_new_order(s, orders, order("n", rnd.choice(types), rnd.randint(1, 2), d), MON)
         if not v.fits:
             assert v.booked_hours > v.available_hours, (d, v)
+
+
+def test_pulse_colour_matches_what_it_says():
+    """A date the app calls 'nothing more fits' (< 0.5 h) must be red, not orange."""
+    for d in season_pulse(demo_shop(), demo_orders(), DEMO_TODAY, days=35):
+        if d.status != "closed" and d.promisable_hours < 0.5:
+            assert d.status == "full", d

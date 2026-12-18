@@ -52,7 +52,7 @@ def season_pulse(shop: Shop, orders: list[Order], today: date, days: int = 30) -
         late = any(oid in p.late for oid in deliveries)
         if cap == 0:
             status = "closed"
-        elif free <= 0:
+        elif free < 0.5:  # less than half an hour: nothing real fits (the app says so too)
             status = "full"
         elif free < 3:
             status = "almost_full"
