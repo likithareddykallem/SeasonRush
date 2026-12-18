@@ -346,6 +346,18 @@ def c_morning(api: Api, lang: str):
     (ok if size > 1000 else bad)("Morning audio", f"MP3 {size} bytes, plays from a presigned link")
 
 
+@check("Morning plan in Hindi (the video plays this audio)")
+def c_morning_hindi(api: Api, lang0: str):
+    """Switch the shop to Hindi for one morning plan, then put the language back."""
+    api.ok("PUT", "/shop", {"language": "hi"})
+    try:
+        time.sleep(1.1)  # generated_at has 1 s resolution
+        c_morning(api, "hi")
+    finally:
+        api.ok("PUT", "/shop", {"language": lang0})
+        api.ok("POST", "/morning")  # rebuild today's plan in the shop's own language
+
+
 @check("Customer message (notify)")
 def c_notify(api: Api):
     orders = [o for o in api.ok("GET", "/orders")["orders"] if o["status"] not in ("draft",)]
@@ -392,7 +404,10 @@ def main() -> int:
     if not a.url and not a.no_voice:
         c_voice(api)
     c_today(api)
-    c_morning(api, (shop.get("shop") or {}).get("language", "te"))
+    lang0 = (shop.get("shop") or {}).get("language", "te")
+    c_morning(api, lang0)
+    if lang0 != "hi":
+        c_morning_hindi(api, lang0)
     c_notify(api)
     return summary()
 
