@@ -7,6 +7,7 @@ Day 3: morning-plan Lambda (Claude summary + Polly audio) on an EventBridge Sche
 
 Context (-c key=value): pin=1234 (shared shop PIN), demoToday=2026-12-17 (demo clock),
 bedrockRegion=us-east-1, extractModel=anthropic.claude-opus-5-5.
+Plan B (docs/PLAN_B.md): stt=sarvam (instead of Transcribe), llm=anthropic (instead of Bedrock).
 """
 
 from pathlib import Path
@@ -93,7 +94,15 @@ class SeasonRushStack(cdk.Stack):
         code = lambda_.Code.from_asset(
             str(BACKEND), exclude=["tests", "tests/*", "**/__pycache__", "**/*.pyc"]
         )
+        stt, llm = ctx("stt") or "transcribe", ctx("llm") or "bedrock"
+        if stt not in ("transcribe", "sarvam") or llm not in ("bedrock", "anthropic"):
+            raise ValueError(f"unknown provider: stt={stt} llm={llm}")
+        plan_b_keys = [k for k, on in (("SARVAM_API_KEY", stt == "sarvam"),
+                                       ("ANTHROPIC_API_KEY", llm == "anthropic")) if on]  # fmt: skip
         env = {
+            "STT_PROVIDER": stt,
+            "LLM_PROVIDER": llm,
+            "KEYS_PREFIX": "/seasonrush/" if plan_b_keys else "",
             "SHOPS_TABLE": shops.table_name,
             "ORDERS_TABLE": orders.table_name,
             "INBOX_BUCKET": inbox.bucket_name,
@@ -127,15 +136,32 @@ class SeasonRushStack(cdk.Stack):
         for t in (shops, orders):
             t.grant_read_write_data(ingest_fn)
         inbox.grant_read_write(ingest_fn)  # Transcribe reads media / writes output as the caller
-        ingest_fn.add_to_role_policy(
-            iam.PolicyStatement(
-                actions=["transcribe:StartTranscriptionJob", "transcribe:GetTranscriptionJob"],
-                resources=["*"],
+        if stt == "transcribe":
+            ingest_fn.add_to_role_policy(
+                iam.PolicyStatement(
+                    actions=["transcribe:StartTranscriptionJob", "transcribe:GetTranscriptionJob"],
+                    resources=["*"],
+                )
             )
-        )
         # Claude via the Bedrock Mantle endpoint (AWS managed policy: read + create inference).
         bedrock = iam.ManagedPolicy.from_aws_managed_policy_name("AmazonBedrockMantleInferenceAccess")
-        ingest_fn.role.add_managed_policy(bedrock)
+
+        def allow_ai(f: lambda_.Function) -> None:
+            if llm == "bedrock":
+                f.role.add_managed_policy(bedrock)
+            for key in plan_b_keys:  # SecureStrings created by scripts/put_keys.py
+                f.add_to_role_policy(
+                    iam.PolicyStatement(
+                        actions=["ssm:GetParameter"],
+                        resources=[
+                            self.format_arn(
+                                service="ssm", resource="parameter", resource_name=f"seasonrush/{key}"
+                            )
+                        ],
+                    )
+                )
+
+        allow_ai(ingest_fn)
 
         # ------------------------------------------------------------------ IngestWorkflow
         def step(name: str, result_path: str | None = "$") -> tasks.LambdaInvoke:
@@ -175,7 +201,7 @@ class SeasonRushStack(cdk.Stack):
         for t in (shops, orders):
             t.grant_read_write_data(morning_fn)
         inbox.grant_put(morning_fn)  # audio/<date>.mp3
-        morning_fn.role.add_managed_policy(bedrock)
+        allow_ai(morning_fn)
         morning_fn.add_to_role_policy(
             iam.PolicyStatement(actions=["polly:SynthesizeSpeech"], resources=["*"])
         )
@@ -201,7 +227,7 @@ class SeasonRushStack(cdk.Stack):
         inbox.grant_read(api_fn)  # presigned GET for the morning audio
         workflow.grant_start_execution(api_fn)
         morning_fn.grant_invoke(api_fn)
-        api_fn.role.add_managed_policy(bedrock)  # customer messages (Notify)
+        allow_ai(api_fn)  # customer messages (Notify)
 
         http = apigw.HttpApi(
             self,
