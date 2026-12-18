@@ -2,7 +2,8 @@
 
 Day 1: storage (inbox bucket + tables).
 Day 2: HTTP API -> api Lambda; IngestWorkflow state machine (Transcribe -> Claude -> capacity).
-Day 3 adds the morning-plan schedule.
+Day 3: morning-plan Lambda (Claude summary + Polly audio) on an EventBridge Scheduler at 07:00 IST;
+       Claude also writes customer updates from the API Lambda.
 
 Context (-c key=value): pin=1234 (shared shop PIN), demoToday=2026-12-17 (demo clock),
 bedrockRegion=us-east-1, extractModel=anthropic.claude-opus-5-5.
@@ -21,6 +22,8 @@ from aws_cdk import aws_lambda as lambda_
 from aws_cdk import aws_logs as logs
 from aws_cdk import aws_s3 as s3
 from aws_cdk import aws_s3_deployment as s3deploy
+from aws_cdk import aws_scheduler as scheduler
+from aws_cdk import aws_scheduler_targets as targets
 from aws_cdk import aws_stepfunctions as sfn
 from aws_cdk import aws_stepfunctions_tasks as tasks
 from constructs import Construct
@@ -131,9 +134,8 @@ class SeasonRushStack(cdk.Stack):
             )
         )
         # Claude via the Bedrock Mantle endpoint (AWS managed policy: read + create inference).
-        ingest_fn.role.add_managed_policy(
-            iam.ManagedPolicy.from_aws_managed_policy_name("AmazonBedrockMantleInferenceAccess")
-        )
+        bedrock = iam.ManagedPolicy.from_aws_managed_policy_name("AmazonBedrockMantleInferenceAccess")
+        ingest_fn.role.add_managed_policy(bedrock)
 
         # ------------------------------------------------------------------ IngestWorkflow
         def step(name: str, result_path: str | None = "$") -> tasks.LambdaInvoke:
@@ -168,14 +170,38 @@ class SeasonRushStack(cdk.Stack):
             tracing_enabled=True,
         )
 
+        # ------------------------------------------------------------------ Morning plan (Day 3)
+        morning_fn = fn("Morning", "handlers.morning.handler", 120, 512)
+        for t in (shops, orders):
+            t.grant_read_write_data(morning_fn)
+        inbox.grant_put(morning_fn)  # audio/<date>.mp3
+        morning_fn.role.add_managed_policy(bedrock)
+        morning_fn.add_to_role_policy(
+            iam.PolicyStatement(actions=["polly:SynthesizeSpeech"], resources=["*"])
+        )
+        scheduler.Schedule(
+            self,
+            "MorningAt7",
+            schedule=scheduler.ScheduleExpression.cron(
+                minute="0", hour="7", time_zone=cdk.TimeZone.ASIA_KOLKATA
+            ),
+            target=targets.LambdaInvoke(morning_fn),
+            description="Season Rush morning plan, 07:00 India time",
+        )
+
         # ------------------------------------------------------------------ HTTP API
         api_fn = fn("Api", "handlers.api.handler", 29, 512)
         api_fn.add_environment("STATE_MACHINE_ARN", workflow.state_machine_arn)
         api_fn.add_environment("SHOP_PIN", ctx("pin") or "")
+        api_fn.add_environment("MORNING_FUNCTION", morning_fn.function_name)
+        api_fn.add_environment("MESSAGE_TIMEOUT_S", "10")  # stay inside API Gateway's 29 s
         for t in (shops, orders):
             t.grant_read_write_data(api_fn)
         inbox.grant_put(api_fn)  # presigned PUT URLs are signed with this role
+        inbox.grant_read(api_fn)  # presigned GET for the morning audio
         workflow.grant_start_execution(api_fn)
+        morning_fn.grant_invoke(api_fn)
+        api_fn.role.add_managed_policy(bedrock)  # customer messages (Notify)
 
         http = apigw.HttpApi(
             self,
@@ -196,6 +222,13 @@ class SeasonRushStack(cdk.Stack):
             ("GET", "/orders/{id}"),
             ("POST", "/orders/{id}/confirm"),
             ("POST", "/check"),
+            ("PUT", "/shop"),
+            ("GET", "/today"),
+            ("POST", "/morning"),
+            ("GET", "/pulse"),
+            ("POST", "/orders/{id}/notify"),
+            ("POST", "/orders/{id}/status"),
+            ("POST", "/orders/{id}/progress"),
         ):
             http.add_routes(path=path, methods=[apigw.HttpMethod(method)], integration=target)
 
