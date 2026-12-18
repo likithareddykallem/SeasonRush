@@ -10,6 +10,9 @@ class FakeClaude:
         self.requests = []
         self.messages = self
 
+    def with_options(self, **kwargs):
+        return self
+
     def create(self, **kwargs):
         self.requests.append(kwargs)
         blocks = self.blocks or [
@@ -43,3 +46,16 @@ SNEHA = {
     "uncertain_fields": [],
     "questions_for_tailor": [],
 }
+
+
+class TextClaude(FakeClaude):
+    """Answers with plain text (morning plan / customer message)."""
+
+    def __init__(self, text: str = "", fail: bool = False):
+        super().__init__(blocks=[NS(type="thinking", thinking="", signature="s"), NS(type="text", text=text)])
+        self.fail = fail
+
+    def create(self, **kwargs):
+        if self.fail:
+            raise TimeoutError("slow")
+        return super().create(**kwargs)
