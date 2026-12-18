@@ -37,7 +37,7 @@ Record the phone screen with Android's built-in screen recorder, and the voice-o
 | 2:00–2:20 | Today tab: ▶ morning plan audio playing (Hindi), the stitching list, tick one job | "At 7 every morning EventBridge Scheduler builds today's plan. Claude writes a short summary and Amazon Polly reads it aloud." |
 | 2:20–2:35 | Orders → Zoya → **Trial msg** (Hindi text) → Open in WhatsApp | "Customer updates are written in the customer's language and open in WhatsApp, ready to send." |
 | 2:35–2:50 | Architecture diagram from the README + the accuracy line from `eval/RESULTS.md` | "It's all on AWS, built with CDK: Step Functions, Transcribe, Bedrock, Polly, Lambda, DynamoDB. On our test set of 13 messages it got [X]% of fields right." |
-| 2:50–3:00 | Settings → switch to the baker preset → Calendar | "And because it's just hours and deadlines, a home baker can plan Christmas cakes with it too. Season Rush: busy season, no missed deliveries." |
+| 2:50–3:00 | Settings → Item list → 🎂 Home baker (Christmas) | "And because it's just hours and deadlines, a home baker can plan Christmas cakes with it too. Season Rush: busy season, no missed deliveries." |
 
 Backup if Share fails during recording: use 🎙️ record in the app, or ⌨️ paste the text from `eval/samples/te_sneha_blouse.txt`.
 
