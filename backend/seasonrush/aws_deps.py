@@ -61,6 +61,30 @@ def build() -> Deps:
             s3_client=_s3(),
         )
 
+    def write_blob(key: str, data: bytes, content_type: str) -> None:
+        _s3().put_object(Bucket=bucket, Key=key, Body=data, ContentType=content_type)
+
+    def presign_get(key: str) -> str:
+        return _s3().generate_presigned_url(
+            "get_object", Params={"Bucket": bucket, "Key": key}, ExpiresIn=3600
+        )
+
+    def speak(text: str, lang: str) -> bytes | None:
+        voice = config.POLLY_VOICES.get(lang)
+        if not voice:
+            return None  # no Telugu voice in Polly: the app shows the text
+        name, engine, code = voice
+        polly = boto3.client("polly", region_name=config.AWS_REGION)
+        r = polly.synthesize_speech(
+            Text=text, VoiceId=name, Engine=engine, LanguageCode=code, OutputFormat="mp3"
+        )
+        return r["AudioStream"].read()
+
+    def start_morning() -> None:
+        boto3.client("lambda", region_name=config.AWS_REGION).invoke(
+            FunctionName=config.MORNING_FUNCTION, InvocationType="Event", Payload=b"{}"
+        )
+
     def start_ingest(state: dict) -> None:
         sfn.start_execution(
             stateMachineArn=config.STATE_MACHINE_ARN, name=state["orderId"], input=json.dumps(state)
@@ -74,4 +98,8 @@ def build() -> Deps:
         transcribe=run_transcribe,
         presign_put=presign_put,
         start_ingest=start_ingest,
+        write_blob=write_blob,
+        presign_get=presign_get,
+        speak=speak,
+        start_morning=start_morning,
     )
