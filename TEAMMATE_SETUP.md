@@ -278,9 +278,9 @@ pytest -q
 cd web; npm install; npm run build; cd ..
 cd infra; npx aws-cdk@2 deploy SeasonRushStack -c pin=<PIN> -c demoToday=2026-12-17; cd ..
 python scripts/seed_demo.py --reset
-python scripts/smoke_api.py --pin <PIN>
+python scripts/check_aws.py --pin <PIN>
 ```
-`pytest` should say about 150 passed. The deploy adds a **morning** Lambda, a 7 AM schedule and Polly permissions; say yes to the IAM changes. `smoke_api` must still end with *Not by 22 Dec … Offer 25 Dec*.
+`pytest` should say about 150 passed. The deploy adds a **morning** Lambda, a 7 AM schedule and Polly permissions; say yes to the IAM changes. `check_aws.py` checks every AWS piece and prints ✅ / ⚠️ / ❌ with a fix for each problem. **Send the whole output to the team chat.** It takes about 3 minutes (the voice-note check waits for Transcribe).
 
 On the phone, close and reopen the installed app (pull down to refresh if it looks old).
 

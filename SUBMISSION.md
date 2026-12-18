@@ -7,7 +7,7 @@ Everything needed to submit Season Rush: what to check, what to film, and the te
 
 **Morning: make sure it works on the deployed app**
 - [ ] `git pull`, then redeploy: `cd web && npm run build && cd ../infra && npx aws-cdk@2 deploy SeasonRushStack -c pin=<PIN> -c demoToday=2026-12-17`
-- [ ] `python scripts/seed_demo.py --reset` then `python scripts/smoke_api.py --pin <PIN>`. It must end with *Not by 22 Dec … Offer 25 Dec*.
+- [ ] `python scripts/seed_demo.py --reset` then **`python scripts/check_aws.py --pin <PIN>`**. It checks Bedrock, Polly, Transcribe (with a real Hindi voice note it makes with Polly), Step Functions, the 7 AM schedule, S3 privacy, the CloudFront app, the PIN, the demo story, the morning plan with audio and customer messages. You want **0 failed**. Then run `seed_demo.py --reset` again, because the check leaves a fresh morning plan.
 - [ ] On the Android phone: Share a real Telugu voice note from WhatsApp → draft appears.
 - [ ] Today tab → **Make today's plan**, switch Settings to हिंदी, make it again → ▶ plays Hindi audio.
 - [ ] Orders → any order → **Ready msg** → **Open in WhatsApp** opens with the text.

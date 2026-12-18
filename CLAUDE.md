@@ -50,4 +50,4 @@ SUBMISSION.md         checklist, demo video script, form write-up, blog draft
 - E2E: `python scripts/dev_server.py --fake` + `cd web && npx vite preview --port 4173` + `NODE_PATH=$(npm root -g) node e2e/app.e2e.mjs`
 - Accuracy table for README: `python scripts/eval_extraction.py --write`
 - Deploy: `cd web && npm run build && cd ../infra && npx aws-cdk@2 deploy SeasonRushStack -c pin=1234 -c demoToday=2026-12-17`
-- After deploy: `python scripts/seed_demo.py --reset && python scripts/smoke_api.py --pin 1234`
+- After deploy: `python scripts/seed_demo.py --reset && python scripts/check_aws.py --pin 1234` (every AWS piece, ✅/⚠️/❌)
