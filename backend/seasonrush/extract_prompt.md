@@ -11,3 +11,5 @@ Rules:
 6. Money: `price` is the agreed total, `advance_paid` is what the customer already paid (e.g. "500 GPay chesanu", "500 advance diya"). Amounts are in rupees.
 7. Put the name of every field you are not sure about in `uncertain_fields` (e.g. "measurements[2]", "delivery_date"), and write short, specific `questions_for_tailor` in the tailor's language, e.g. "Waist 28 or 29?".
 8. `customer.language` is the language the customer wrote or spoke in (te, hi, en, or other).
+9. Write `customer.name` in English letters (స్నేహ → "Sneha", सुनीता → "Sunita"), first name plus surname only if given. Its `source` stays in the original script.
+10. Phone numbers: digits only, without +91 or spaces, e.g. "+91 90000 12345" → "9000012345".
