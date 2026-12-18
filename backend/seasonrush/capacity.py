@@ -153,16 +153,17 @@ def available_hours(shop: Shop, start: date, end: date, today_hours_left: float 
 
 
 def _bottleneck(shop, orders, new, today, today_hours_left) -> date | None:
-    """The deadline where the new order makes work due exceed the hours available (most overloaded)."""
+    """The deadline the new order overloads: its own if that breaks, else the earliest one it breaks."""
     with_new, without = _tasks(shop, [*orders, new]), _tasks(shop, orders)
-    best, worst = None, 0.0
+    own = shop.finish_by(new.delivery_date)
+    broken = []
     for d in sorted({t.due for t in with_new if t.due >= today}):
         avail = available_hours(shop, today, d, today_hours_left)
         over = sum(t.hours for t in with_new if t.due <= d) - avail
         before = sum(t.hours for t in without if t.due <= d) - avail
-        if over > EPS and before <= EPS and over > worst:
-            best, worst = d, over
-    return best
+        if over > EPS and before <= EPS:
+            broken.append(d)
+    return own if own in broken else (broken[0] if broken else None)
 
 
 def check_new_order(
