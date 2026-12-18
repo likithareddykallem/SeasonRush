@@ -2,11 +2,12 @@
 //   NODE_PATH=$(npm root -g) node e2e/docs_shots.mjs   ->  ../docs/screens/*.png
 import { mkdirSync } from "node:fs";
 import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
 
 const require = createRequire(import.meta.url);
 const { chromium, devices } = require("playwright");
 const APP = process.env.APP_URL || "http://localhost:4173";
-const OUT = new URL("../../docs/screens/", import.meta.url).pathname;
+const OUT = fileURLToPath(new URL("../../docs/screens/", import.meta.url));
 mkdirSync(OUT, { recursive: true });
 
 const browser = await chromium.launch();

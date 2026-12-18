@@ -5,11 +5,12 @@
 // Screenshots go to e2e/shots/ (gitignored).
 import { mkdirSync } from "node:fs";
 import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
 
 const require = createRequire(import.meta.url);
 const { chromium, devices } = require("playwright");
 const APP = process.env.APP_URL || "http://localhost:4173";
-const SHOTS = new URL("./shots/", import.meta.url).pathname;
+const SHOTS = fileURLToPath(new URL("./shots/", import.meta.url));
 mkdirSync(SHOTS, { recursive: true });
 const scale = Number(process.env.SCALE || 1);
 
