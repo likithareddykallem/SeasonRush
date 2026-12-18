@@ -50,7 +50,7 @@ class Plan:
 class Verdict:
     fits: bool
     requested_date: date
-    finish_by: date  # last stitching day for the requested date
+    finish_by: date  # fits: last stitching day for the requested date; not: the deadline that breaks
     expected_finish: date | None  # when the new order would actually be done
     suggested_date: date | None  # earliest delivery date that fits (when not fits)
     move_suggestion: dict | None  # {"order_id", "customer", "from", "to"} if moving one order makes it fit
@@ -152,6 +152,19 @@ def available_hours(shop: Shop, start: date, end: date, today_hours_left: float 
     return round(total, 2)
 
 
+def _bottleneck(shop, orders, new, today, today_hours_left) -> date | None:
+    """The deadline where the new order makes work due exceed the hours available (most overloaded)."""
+    with_new, without = _tasks(shop, [*orders, new]), _tasks(shop, orders)
+    best, worst = None, 0.0
+    for d in sorted({t.due for t in with_new if t.due >= today}):
+        avail = available_hours(shop, today, d, today_hours_left)
+        over = sum(t.hours for t in with_new if t.due <= d) - avail
+        before = sum(t.hours for t in without if t.due <= d) - avail
+        if over > EPS and before <= EPS and over > worst:
+            best, worst = d, over
+    return best
+
+
 def check_new_order(
     shop: Shop,
     orders: list[Order],
@@ -171,6 +184,9 @@ def check_new_order(
     ok, p = _fits(shop, orders, new, today, today_hours_left, baseline.late)
 
     finish_by = shop.finish_by(new.delivery_date)
+    if not ok:
+        # Say which deadline actually breaks: it can be a later order's, pushed late by this one.
+        finish_by = _bottleneck(shop, orders, new, today, today_hours_left) or finish_by
     booked = sum(t.hours for t in _tasks(shop, [*orders, new]) if t.due <= finish_by)
     avail = available_hours(shop, today, finish_by, today_hours_left) if finish_by >= today else 0.0
 
