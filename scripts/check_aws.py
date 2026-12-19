@@ -188,13 +188,13 @@ def c_s3(bucket: str):
     (ok if all(pab.values()) else bad)("S3 privacy: bucket not public", str(pab))
 
 
-@check("App on CloudFront")
+@check("App website")
 def c_app(app_url: str, api_url: str):
     with urllib.request.urlopen(app_url, timeout=20) as r:
         html = r.read().decode(errors="replace")
     if "Season Rush" not in html and '<div id="root"' not in html:
-        return bad("App on CloudFront", "page loads but isn't the app: rebuild web/ then redeploy")
-    ok("App on CloudFront", app_url)
+        return bad("App website", "page loads but isn't the app: rebuild web/ then redeploy")
+    ok("App website", app_url)
     with urllib.request.urlopen(app_url.rstrip("/") + "/config.json", timeout=20) as r:
         cfg = json.loads(r.read())
     (ok if cfg.get("apiUrl", "").rstrip("/") == api_url.rstrip("/") else bad)(
