@@ -15,6 +15,9 @@ self.addEventListener("fetch", (event) => {
     return;
   }
   if (event.request.method !== "GET" || url.origin !== self.location.origin) return;
+  // Only app files: with hosting=lambda the API shares this origin, and orders must not be cached.
+  const appFile = event.request.mode === "navigate" || url.pathname.startsWith("/assets/") || /\.(js|json|svg|png|webmanifest)$/.test(url.pathname);
+  if (!appFile) return;
   // Network first, cache as fallback (app shell + built assets).
   event.respondWith(
     fetch(event.request)
