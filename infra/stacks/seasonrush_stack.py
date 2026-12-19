@@ -7,9 +7,11 @@ Day 3: morning-plan Lambda (Claude summary + Polly audio) on an EventBridge Sche
 
 Context (-c key=value): pin=1234 (shared shop PIN), demoToday=2026-12-17 (demo clock),
 bedrockRegion=us-east-1, extractModel=anthropic.claude-opus-5-5.
-Plan B (docs/PLAN_B.md): stt=sarvam (instead of Transcribe), llm=anthropic (instead of Bedrock).
+Plan B (docs/PLAN_B.md): stt=sarvam (instead of Transcribe), llm=anthropic (instead of Bedrock),
+hosting=lambda (instead of CloudFront).
 """
 
+import shutil
 from pathlib import Path
 
 import aws_cdk as cdk
@@ -259,12 +261,43 @@ class SeasonRushStack(cdk.Stack):
             http.add_routes(path=path, methods=[apigw.HttpMethod(method)], integration=target)
 
         cdk.CfnOutput(self, "ApiUrl", value=http.api_endpoint)
-        self._web(http.api_endpoint)
+        if ctx("hosting") == "lambda":
+            self._web_lambda(http, code)
+        else:
+            self._web(http.api_endpoint)
         cdk.CfnOutput(self, "StateMachineArn", value=workflow.state_machine_arn)
         cdk.CfnOutput(self, "InboxBucketName", value=inbox.bucket_name)
         cdk.CfnOutput(self, "ShopsTable", value=shops.table_name)
         cdk.CfnOutput(self, "OrdersTable", value=orders.table_name)
         cdk.CfnOutput(self, "CustomersTable", value=customers.table_name)
+
+    def _web_lambda(self, http: apigw.HttpApi, code: lambda_.Code) -> None:
+        """The PWA from a Lambda on the API's own HTTPS address. API routes win over /{proxy+}."""
+        if not (WEB_DIST / "index.html").exists():
+            raise ValueError("web/dist not found: run `npm run build` in web/ first")
+        staged = ROOT / "infra" / ".build" / "site"
+        shutil.rmtree(staged, ignore_errors=True)
+        shutil.copytree(WEB_DIST, staged / "web")  # a layer's content lands in /opt
+        web_fn = lambda_.Function(
+            self,
+            "Web",
+            runtime=lambda_.Runtime.PYTHON_3_12,
+            handler="handlers.web.handler",
+            code=code,
+            layers=[lambda_.LayerVersion(self, "SiteLayer", code=lambda_.Code.from_asset(str(staged)))],
+            memory_size=512,
+            timeout=cdk.Duration.seconds(10),
+            log_group=logs.LogGroup(
+                self,
+                "WebLogs",
+                retention=logs.RetentionDays.TWO_WEEKS,
+                removal_policy=cdk.RemovalPolicy.DESTROY,
+            ),
+        )
+        target = integrations.HttpLambdaIntegration("WebIntegration", web_fn)
+        for path in ("/", "/{proxy+}"):
+            http.add_routes(path=path, methods=[apigw.HttpMethod.GET], integration=target)
+        cdk.CfnOutput(self, "AppUrl", value=http.api_endpoint)
 
     def _web(self, api_url: str) -> None:
         """The PWA on CloudFront (HTTPS is required for install + Share Target). Build web/ first."""
