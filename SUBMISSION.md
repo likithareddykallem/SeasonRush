@@ -43,6 +43,8 @@ Record the phone with Android's screen recorder and the voice separately. Set th
 
 **Don't skip 2:18–2:40.** The rules say the video has to show AWS. Hide your account number and email in the console.
 
+**Before 1:50:** in ⚙️ Settings tap **हिंदी**, go to Today and make the plan, so the ▶ button is ready (about 20 seconds). Cut the waiting out of the video.
+
 If Share fails while filming, use 🎙️ Record in the app.
 
 ## 3. Write-up for the submission form
