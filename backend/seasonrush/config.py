@@ -42,6 +42,11 @@ TODAY = os.environ.get("TODAY", "")
 
 # Day 3: morning plan + customer messages (short texts: low effort, short timeout, template fallback).
 MESSAGE_MODEL = model_id(os.environ.get("MESSAGE_MODEL", EXTRACT_MODEL))
+# The morning plan is read aloud and nobody waits for it: use the better writer on Gemini.
+MORNING_MODEL = os.environ.get(
+    "MORNING_MODEL", "gemini-3.6-flash" if LLM_PROVIDER == "gemini" else MESSAGE_MODEL
+)
+MORNING_TIMEOUT_S = float(os.environ.get("MORNING_TIMEOUT_S", "40"))
 MESSAGE_TIMEOUT_S = float(os.environ.get("MESSAGE_TIMEOUT_S", "20"))
 # Polly voices per interface language. Polly has no Telugu voice (checked Dec 2026): Telugu = text only.
 POLLY_VOICES = {"hi": ("Kajal", "neural", "hi-IN"), "en": ("Kajal", "neural", "en-IN")}

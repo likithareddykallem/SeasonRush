@@ -48,17 +48,33 @@ def numbers_ok(text: str, facts: dict) -> bool:
     return nums(text) <= allowed
 
 
-def _write(client: Any, system: str, facts: dict, max_chars: int) -> str | None:
+def _tidy(v: Any) -> Any:
+    """16.0 -> 16, so nobody reads out "sixteen point zero"."""
+    if isinstance(v, float) and v.is_integer():
+        return int(v)
+    if isinstance(v, dict):
+        return {k: _tidy(x) for k, x in v.items()}
+    return [_tidy(x) for x in v] if isinstance(v, list) else v
+
+
+def _write(
+    client: Any,
+    system: str,
+    facts: dict,
+    max_chars: int,
+    model: str = config.MESSAGE_MODEL,
+    timeout: float = config.MESSAGE_TIMEOUT_S,
+) -> str | None:
     """One short plain-text answer from Claude, or None (caller falls back to the template)."""
     if client is None:
         return None
     try:
-        resp = client.with_options(timeout=config.MESSAGE_TIMEOUT_S, max_retries=1).messages.create(
-            model=config.MESSAGE_MODEL,
+        resp = client.with_options(timeout=timeout, max_retries=1).messages.create(
+            model=model,
             max_tokens=2000,
             system=system,
             output_config={"effort": "low"},
-            messages=[{"role": "user", "content": json.dumps(facts, ensure_ascii=False, default=str)}],
+            messages=[{"role": "user", "content": json.dumps(_tidy(facts), ensure_ascii=False, default=str)}],
         )
     except Exception as e:  # noqa: BLE001 - any failure -> template
         log.warning("message model call failed: %s", e)
@@ -151,13 +167,21 @@ Write in {language}, in the warm everyday spoken style a shop owner uses (code-m
 "blouse", "trial", "advance" are fine). 3 or 4 short sentences, under 70 words. Plain text only: no lists,
 no markdown, no emoji. Use ONLY the facts in the JSON you are given; never invent names, numbers or dates.
 Write every number in digits (16, not "sixteen"), exactly as in the facts. "hours_planned" is the total work today.
+Use {language} words and script for everything, including weekdays and customer names. Say hours as "గంటలు" in Telugu and "घंटे" in Hindi.
 Order: greeting + total work today; what to finish first; trials and deliveries; any late risk; money to collect."""
 
 
 def build_morning(client: Any, shop: Shop, orders: list[Order], today: date) -> dict:
     lang = _lang(shop.language)
     facts = morning_facts(shop, orders, today)
-    text = _write(client, MORNING_SYSTEM.format(language=LANG_NAMES[lang]), facts, 600)
+    text = _write(
+        client,
+        MORNING_SYSTEM.format(language=LANG_NAMES[lang]),
+        facts,
+        600,
+        config.MORNING_MODEL,
+        config.MORNING_TIMEOUT_S,
+    )
     return {
         "date": today.isoformat(),
         "lang": lang,
