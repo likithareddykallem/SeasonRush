@@ -144,7 +144,7 @@ def build_morning(client: Any, shop: Shop, orders: list[Order], today: date) -> 
         "date": today.isoformat(),
         "lang": lang,
         "summary": text or morning_template(facts, lang),
-        "by": "claude" if text else "template",
+        "by": "ai" if text else "template",
         "facts": facts,
         "generated_at": datetime.now().isoformat(timespec="seconds"),
     }
@@ -211,6 +211,6 @@ def build_notify(client: Any, shop: Shop, order: Order, event: str, new_date: da
     text = _write(client, NOTIFY_SYSTEM.format(language=LANG_NAMES[lang]), facts, 700)
     return {
         "text": text or notify_template(facts, lang),
-        "by": "claude" if text else "template",
+        "by": "ai" if text else "template",
         "lang": lang,
     }

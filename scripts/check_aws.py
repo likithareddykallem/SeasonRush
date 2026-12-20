@@ -121,7 +121,7 @@ def c_stack() -> dict:
     return outs
 
 
-@check(f"Claude structured output ({config.LLM_PROVIDER})")
+@check(f"AI structured output ({config.LLM_PROVIDER})")
 def c_bedrock():
     from seasonrush.extract import make_client
 
@@ -144,7 +144,7 @@ def c_bedrock():
             messages=[{"role": "user", "content": "రెండు బ్లౌజులు: how many?"}],
         )
         text = next((b.text for b in r.content if b.type == "text"), "")
-        ok(f"Claude structured output ({config.LLM_PROVIDER})", f"{model} -> {text}")
+        ok(f"AI structured output ({config.LLM_PROVIDER})", f"{model} -> {text}")
 
 
 @check("Polly: Hindi voice")
@@ -237,7 +237,7 @@ def c_demo(api: Api):
     return shop
 
 
-@check("Text order → Claude → capacity verdict")
+@check("Text order → AI → capacity verdict")
 def c_text(api: Api):
     from pathlib import Path
 
@@ -252,7 +252,7 @@ def c_text(api: Api):
         )
     d, v = rec["draft"], rec["verdict"]
     ok(
-        "Text order → Claude → capacity verdict",
+        "Text order → AI → capacity verdict",
         f"{rec['_seconds']}s: {d['customer']['name']['value']}, "
         f"{[(i['qty'], i['type']) for i in d['items']]}, delivery {d['delivery_date']['value']}",
     )
@@ -270,7 +270,7 @@ def c_text(api: Api):
         (ok if v2["fits"] else bad)("Offered date really fits", f"{v['suggested_date']} fits={v2['fits']}")
 
 
-@check(f"Voice note: Polly → S3 → {config.STT_PROVIDER} → Claude")
+@check(f"Voice note: Polly → S3 → {config.STT_PROVIDER} → AI")
 def c_voice(api: Api):
     import boto3
 
@@ -298,7 +298,7 @@ def c_voice(api: Api):
         and (d["delivery_date"] or {}).get("value") == "2026-12-24"
     )
     (ok if good else warn)(
-        f"Voice note: Polly → S3 → {config.STT_PROVIDER} → Claude",
+        f"Voice note: Polly → S3 → {config.STT_PROVIDER} → AI",
         f"{rec['_seconds']}s, heard: {(rec.get('transcript') or '')[:90]!r} -> {d['customer']['language']}, "
         f"{items}, {(d['delivery_date'] or {}).get('value')}",
     )
@@ -316,7 +316,7 @@ def c_today(api: Api):
     return t
 
 
-@check("Morning plan (Claude + Polly)")
+@check("Morning plan (AI + Polly)")
 def c_morning(api: Api, lang: str):
     before = (api.ok("GET", "/today").get("morning") or {}).get("generated_at")
     api.ok("POST", "/morning")
@@ -329,10 +329,10 @@ def c_morning(api: Api, lang: str):
     else:
         return bad("Morning plan", "not ready after 150 s: CloudWatch → /aws/lambda/…Morning… logs")
     detail = f"{round(time.time() - t0)}s, by {m['by']}, {m['lang']}: {m['summary'][:110]}"
-    (ok if m["by"] == "claude" else warn)(
+    (ok if m["by"] == "ai" else warn)(
         "Morning plan written",
         detail
-        + ("" if m["by"] == "claude" else "  (Claude failed → template; check the morning Lambda log)"),
+        + ("" if m["by"] == "ai" else "  (AI failed → template; check the morning Lambda log)"),
     )
     if lang == "te":
         return ok("Morning audio", "Telugu shop: text only (Polly has no Telugu voice), as designed")
@@ -365,7 +365,7 @@ def c_notify(api: Api):
         return warn("Customer message", "no orders: run seed_demo.py --reset")
     o = orders[-1]
     r = api.ok("POST", f"/orders/{o['orderId']}/notify", {"event": "ready"})
-    good = r["by"] == "claude" and r["link"].startswith("https://wa.me/")
+    good = r["by"] == "ai" and r["link"].startswith("https://wa.me/")
     (ok if good else warn)(
         "Customer message (notify)",
         f"{o['customer']} ({r['lang']}), by {r['by']}: {r['text'][:100]}",

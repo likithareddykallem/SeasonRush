@@ -40,7 +40,7 @@ def test_morning_by_claude_with_audio():
     )
     assert call(deps, "POST /morning")[0] == 200
     m = call(deps, "GET /today")[1]["morning"]
-    assert m["by"] == "claude" and m["summary"].startswith("శుభోదయం") and m["lang"] == "te"
+    assert m["by"] == "ai" and m["summary"].startswith("శుభోదయం") and m["lang"] == "te"
     assert m["audio_url"].startswith("https://example/audio/2026-12-17-te")
     assert spoken == ["te"] and list(deps.blobs.values()) == [b"MP3"]
 
@@ -73,7 +73,7 @@ def test_notify_uses_claude_text_and_builds_whatsapp_link():
     deps = daily_deps(TextClaude("నమస్తే ప్రియ గారు, మీ బ్లౌజ్ రెడీ. – Lakshmi Tailors"))
     deps.store.update_record("o-106", phone="9000000001")
     code, b = call(deps, "POST /orders/{id}/notify", {"event": "ready"}, oid="o-106")
-    assert code == 200 and b["by"] == "claude"
+    assert code == 200 and b["by"] == "ai"
     assert b["link"].startswith("https://wa.me/919000000001?text=")
 
 
