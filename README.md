@@ -124,9 +124,9 @@ python scripts/put_keys.py                             # copies the Gemini key f
 cd web && npm install && npm run build && cd ../infra
 npx aws-cdk@2 bootstrap                                # once per account
 npx aws-cdk@2 deploy SeasonRushStack -c pin=1234 -c demoToday=2026-12-17 -c stt=gemini -c llm=gemini -c hosting=lambda
-cd .. && python scripts/seed_demo.py --reset && python scripts/smoke_api.py --pin 1234
+cd .. && python scripts/seed_demo.py --reset && python scripts/check_aws.py --pin 1234
 ```
-Open the printed `AppUrl` in Chrome on Android, enter the PIN in Settings, then **Add to home screen**. After that, Season Rush appears in WhatsApp's Share menu. Phone and laptop test steps: [`TEAMMATE_SETUP.md`](TEAMMATE_SETUP.md).
+Open the printed `AppUrl` in Chrome on Android, enter the PIN in Settings, then **Add to home screen**. After that, Season Rush appears in WhatsApp's Share menu.
 
 **Tests:**
 ```bash
@@ -150,9 +150,9 @@ node e2e/app.e2e.mjs                       # 11 Playwright checks (needs dev_ser
 - One shop per deployment, protected by a PIN (no user accounts yet).
 - Item hours are the shop's own estimates; the plan is only as good as those numbers (they are editable in Settings).
 
-## Built with Claude Code
+## AI tools used
 
-Claude Code wrote most of this codebase with us: it ran the tests, the CDK synth and a Playwright pass over every screen after each change. Those checks caught real bugs before the demo. One example: a refusal that showed "63.5 h due, only 64 h available" because the deadline that actually broke was a later order's. The project conventions are in [`CLAUDE.md`](CLAUDE.md), the design and plan in [`PLAN.md`](PLAN.md), and how we worked in [`BUILD_WITH_CLAUDE.md`](BUILD_WITH_CLAUDE.md).
+We used Claude Code as our AI coding tool, and it wrote most of this codebase with us: it ran the tests, the CDK synth and a Playwright pass over every screen after each change. Those checks caught real bugs before the demo. One example: a refusal that showed "63.5 h due, only 64 h available" because the deadline that actually broke was a later order's.
 
 ## Configuration
 
