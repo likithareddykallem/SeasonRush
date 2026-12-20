@@ -97,9 +97,10 @@ class SeasonRushStack(cdk.Stack):
             str(BACKEND), exclude=["tests", "tests/*", "**/__pycache__", "**/*.pyc"]
         )
         stt, llm = ctx("stt") or "transcribe", ctx("llm") or "bedrock"
-        if stt not in ("transcribe", "sarvam") or llm not in ("bedrock", "anthropic"):
+        if stt not in ("transcribe", "gemini", "sarvam") or llm not in ("bedrock", "gemini", "anthropic"):
             raise ValueError(f"unknown provider: stt={stt} llm={llm}")
-        plan_b_keys = [k for k, on in (("SARVAM_API_KEY", stt == "sarvam"),
+        plan_b_keys = [k for k, on in (("GEMINI_API_KEY", "gemini" in (stt, llm)),
+                                       ("SARVAM_API_KEY", stt == "sarvam"),
                                        ("ANTHROPIC_API_KEY", llm == "anthropic")) if on]  # fmt: skip
         env = {
             "STT_PROVIDER": stt,
