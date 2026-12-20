@@ -105,8 +105,7 @@ The tailor sees flagged fields in yellow, edits anything, and confirms.
 
 13 hand-written test messages in Telugu, romanised Telugu, Hindi, Hinglish and English, with the hard cases tailors really send: two garments in one note, centimetres, "kal", no date at all, "same as last time", a father-and-son order, and a trial date separate from delivery. See [`eval/`](eval/README.md).
 
-<!-- Filled in by: python scripts/eval_extraction.py --write  (see eval/RESULTS.md). Do not type numbers by hand. -->
-Run `python scripts/eval_extraction.py` to see the score for each field.
+**98% of fields right (115 of 117), and 11 of 13 messages fully right**, at about 3 seconds per message, with `gemini-3.5-flash-lite` on Dec 20, 2026. These are typed messages; voice notes also depend on the speech-to-text. The two mistakes: an advance the customer only *promised* was recorded as ₹0 (and flagged for the tailor), and one mixed Telugu-English message got the wrong language. Field by field: [`eval/RESULTS.md`](eval/RESULTS.md).
 
 ## Try it
 
@@ -161,7 +160,7 @@ Claude Code wrote most of this codebase with us: it ran the tests, the CDK synth
 |---|---|---|
 | `LLM_PROVIDER` | `bedrock` | `gemini` in the submitted version; also `anthropic` |
 | `STT_PROVIDER` | `transcribe` | `gemini` in the submitted version; also `sarvam` |
-| `GEMINI_MODELS` | `gemini-3.6-flash,gemini-3.5-flash-lite` | Gemini models, tried in order |
+| `GEMINI_MODELS` | `gemini-3.5-flash-lite,gemini-3.6-flash` | Gemini models, tried in order |
 | `BEDROCK_REGION` | `us-east-1` | Region where Claude is enabled on Bedrock |
 | `SEASONRUSH_REGION` | `AWS_REGION` or `ap-south-1` | Region for S3, DynamoDB, Transcribe, Polly |
 | `EXTRACT_MODEL` | `anthropic.claude-opus-5-5` | Bedrock model ID for extraction |

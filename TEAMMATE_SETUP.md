@@ -93,7 +93,7 @@ python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements-dev.txt
 pytest -q
 ```
-**You should see** `180 passed` (or a little more).
+**You should see** `182 passed` (or a little more).
 
 - **Already have the folder?** Open it in the terminal and run `git fetch`, `git checkout speech-to-text`, `git pull`. Then activate `.venv` and run the last two lines above.
 - **"running scripts is disabled"?** Run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, then the Activate line again.

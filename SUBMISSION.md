@@ -6,10 +6,10 @@ Never write numbers or quotes that didn't happen. Fill every `[…]` with someth
 ## 1. Checklist (in this order)
 
 **Make sure it works**
-- [ ] Free Gemini key in `.env`, then `python scripts/smoke_ai.py`
-- [ ] `python scripts/put_keys.py` copies the key to AWS
+- [x] Free Gemini key in `.env`, then `python scripts/smoke_ai.py`
+- [x] `python scripts/put_keys.py` copies the key to AWS
 - [ ] `python scripts/seed_demo.py --reset`, then `python scripts/check_aws.py --pin <PIN>`: you want **0 failed**
-- [ ] `python scripts/eval_extraction.py --write`, then put the result in the README, the write-up and the blog
+- [x] `python scripts/eval_extraction.py --write`, then put the result in the README, the write-up and the blog
 - [ ] The teammate finishes Part A of [`TEAMMATE_SETUP.md`](TEAMMATE_SETUP.md) on the Android phone
 - [ ] `python scripts/seed_demo.py --reset` again, right before filming
 
@@ -61,7 +61,7 @@ If Share fails while filming, use 🎙️ Record in the app.
 >
 > **About the AI.** We built it on Claude on Amazon Bedrock and Amazon Transcribe, and the code still supports both. Our new AWS account was blocked from those services during the hackathon, so this version calls Google's Gemini API from Lambda. Switching back is a redeploy with different options.
 >
-> **Testing.** 180 automated tests, including tests that the calendar and the order check always agree, and browser checks of every screen. [On our 13 multilingual test messages, X% of fields were right.]
+> **Testing.** 182 automated tests, including tests that the calendar and the order check always agree, and browser checks of every screen. On our 13 multilingual test messages, 98% of fields were right (115 of 117).
 
 **AWS services used:** AWS Lambda, AWS Step Functions, Amazon API Gateway, Amazon DynamoDB, Amazon S3, Amazon EventBridge Scheduler, Amazon Polly, AWS Systems Manager Parameter Store, AWS CDK, Amazon CloudWatch Logs, AWS X-Ray
 
@@ -127,7 +127,7 @@ The schema requires a `source` quote for every value. After the call, plain Pyth
 
 ### Results
 
-On 13 hand-written test messages (Telugu, romanised Telugu, Hindi, Hinglish, English; including centimetres, "kal", missing dates and two garments in one note), [X]% of fields were right. [Add one honest sentence about what it got wrong.]
+On 13 hand-written test messages (Telugu, romanised Telugu, Hindi, Hinglish, English; including centimetres, "kal", missing dates and two garments in one note), 98% of fields were right (115 of 117), at about 3 seconds per message. It recorded an advance the customer had only promised as ₹0, and picked the wrong language for one mixed message.
 
 ### Built with Claude Code
 
