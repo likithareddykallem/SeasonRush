@@ -3,7 +3,7 @@
 import json
 
 from seasonrush import api
-from seasonrush.messages import build_notify, morning_template
+from seasonrush.messages import build_notify, morning_template, numbers_ok
 from seasonrush.pipeline import run_morning
 from seasonrush.seed import demo_orders, demo_shop
 
@@ -177,3 +177,15 @@ def test_notify_text_never_invents_balance():
 def test_routes_documented():
     for r in api.ROUTES:
         assert r.split(" ", 1)[1] in api.__doc__
+
+
+def test_messages_with_wrong_numbers_fall_back_to_the_template():
+    deps = daily_deps(TextClaude("Good morning! 15 hours of work today."))  # the real plan is 16 h
+    m = run_morning(deps)
+    assert m["by"] == "template" and "15" not in m["summary"]
+
+
+def test_numbers_are_compared_by_value():
+    facts = {"hours": 16.0, "money": 27250, "jobs": ["a", "b"], "date": "17 Dec"}
+    assert numbers_ok("17 Dec: 2 jobs, 16 hours, ₹27,250.", facts)
+    assert not numbers_ok("16 hours, ₹27,500", facts)

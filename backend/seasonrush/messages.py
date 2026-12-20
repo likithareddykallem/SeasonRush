@@ -7,6 +7,7 @@ morning plan and the Notify button always work.
 
 import json
 import logging
+import re
 from datetime import date, datetime
 from typing import Any
 
@@ -36,6 +37,17 @@ def _d(day: date | None, lang: str) -> str:
     return f"{day.day} {months[day.month - 1]}"
 
 
+def numbers_ok(text: str, facts: dict) -> bool:
+    """Every number in the text must be one of the facts (16.0 = 16, 27,250 = 27250)."""
+
+    def nums(s: str) -> set[float]:
+        return {float(n) for n in re.findall(r"\d+(?:\.\d+)?", re.sub(r"(?<=\d),(?=\d)", "", s))}
+
+    allowed = nums(json.dumps(facts, ensure_ascii=False, default=str))
+    allowed |= {float(len(v)) for v in facts.values() if isinstance(v, list)}  # "5 jobs"
+    return nums(text) <= allowed
+
+
 def _write(client: Any, system: str, facts: dict, max_chars: int) -> str | None:
     """One short plain-text answer from Claude, or None (caller falls back to the template)."""
     if client is None:
@@ -54,7 +66,12 @@ def _write(client: Any, system: str, facts: dict, max_chars: int) -> str | None:
     if resp.stop_reason in ("refusal", "max_tokens"):
         return None
     text = " ".join(b.text for b in resp.content if b.type == "text").strip()
-    return text[:max_chars] if text else None
+    if not text:
+        return None
+    if not numbers_ok(text, facts):
+        log.warning("message has a number that is not in the facts, using the template: %s", text)
+        return None
+    return text[:max_chars]
 
 
 # ------------------------------------------------------------------------------- morning plan
@@ -133,6 +150,7 @@ MORNING_SYSTEM = """You write the morning plan for a busy neighbourhood tailor i
 Write in {language}, in the warm everyday spoken style a shop owner uses (code-mixed English words like
 "blouse", "trial", "advance" are fine). 3 or 4 short sentences, under 70 words. Plain text only: no lists,
 no markdown, no emoji. Use ONLY the facts in the JSON you are given; never invent names, numbers or dates.
+Write every number in digits (16, not "sixteen"), exactly as in the facts. "hours_planned" is the total work today.
 Order: greeting + total work today; what to finish first; trials and deliveries; any late risk; money to collect."""
 
 
@@ -198,7 +216,7 @@ def notify_template(f: dict, lang: str) -> str:
 NOTIFY_SYSTEM = """You write a WhatsApp message from a tailor to their customer, in {language}.
 1 to 3 short, polite, warm sentences, the way a neighbourhood tailor writes (respectful forms like
 "garu"/"ji" where natural). Plain text, at most one emoji. Use ONLY the facts in the JSON; never invent
-dates, prices or promises. Event meanings: "trial" = come for the fitting trial; "ready" = the clothes are
+dates, prices or promises. Write every number in digits. Event meanings: "trial" = come for the fitting trial; "ready" = the clothes are
 ready to collect (mention the balance due if there is one); "delay" = apologise, give the new date. End with
 "– <shop name>"."""
 
