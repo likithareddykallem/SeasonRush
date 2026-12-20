@@ -57,7 +57,7 @@ def test_extracts_an_order_with_the_same_checks():
 def test_falls_through_to_the_next_free_model(first):
     post = Post(first, answer("ok"))
     r = GeminiClient("k", post=post).create(
-        model="gemini-3.6-flash", max_tokens=10, messages=[{"role": "user", "content": "hi"}]
+        model=config.GEMINI_MODELS[0], max_tokens=10, messages=[{"role": "user", "content": "hi"}]
     )
     assert r.content[0].text == "ok"
     assert config.GEMINI_MODELS[1] in post.calls[1][0]

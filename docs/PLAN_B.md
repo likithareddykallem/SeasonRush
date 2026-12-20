@@ -29,6 +29,6 @@ To go back to the AWS services, deploy again without `stt`, `llm` and `hosting`.
 - **Demo data only.** On Gemini's free tier Google may use what is sent to improve its products. Don't send
   real customers' messages. A real shop should use Bedrock and Transcribe, or a paid tier.
 - The free tier has request limits per model (https://aistudio.google.com/rate-limit). The app tries
-  `gemini-3.6-flash`, then `gemini-3.5-flash-lite`; change the list with `GEMINI_MODELS`.
+  `gemini-3.5-flash-lite` (about 3 s a call), then `gemini-3.6-flash` (about 16 s); change the list with `GEMINI_MODELS`.
 - The audio and the messages leave AWS for these providers. Say so in the README if you submit this version.
 - With Sarvam, voice notes should be under 30 seconds.
