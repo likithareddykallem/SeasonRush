@@ -6,14 +6,18 @@ BEDROCK_REGION = os.environ.get("BEDROCK_REGION", "us-east-1")
 AWS_REGION = os.environ.get("SEASONRUSH_REGION", os.environ.get("AWS_REGION", "ap-south-1"))
 
 # Providers. The defaults are the AWS ones; Plan B (docs/PLAN_B.md) is for accounts where they're blocked.
-LLM_PROVIDER = os.environ.get("LLM_PROVIDER", "bedrock")  # bedrock | anthropic
-STT_PROVIDER = os.environ.get("STT_PROVIDER", "transcribe")  # transcribe | sarvam
+LLM_PROVIDER = os.environ.get("LLM_PROVIDER", "bedrock")  # bedrock | gemini | anthropic
+STT_PROVIDER = os.environ.get("STT_PROVIDER", "transcribe")  # transcribe | gemini | sarvam
 SARVAM_MODEL = os.environ.get("SARVAM_MODEL", "saaras:v4")
+# Free tier (checked Dec 2026). Tried in order: each model has its own free limit.
+GEMINI_MODELS = os.environ.get("GEMINI_MODELS", "gemini-3.6-flash,gemini-3.5-flash-lite").split(",")
 KEYS_PREFIX = os.environ.get("KEYS_PREFIX", "")  # SSM path for API keys, set in Lambda
 
 
 def model_id(name: str, provider: str = LLM_PROVIDER) -> str:
     """Bedrock Mantle IDs have a plain `anthropic.` prefix (no us./global.); Anthropic's API has none."""
+    if provider == "gemini":
+        return name if name.startswith("gemini-") else GEMINI_MODELS[0]
     bare = name.removeprefix("anthropic.")
     return bare if provider == "anthropic" else f"anthropic.{bare}"
 

@@ -1,6 +1,6 @@
 """Messy message -> structured draft order (PLAN.md §4).
 
-One Claude call on Bedrock with structured output (`output_config.format` + JSON schema), then
+One model call (Claude on Bedrock by default) with structured output (`output_config.format` + JSON schema), then
 deterministic post-checks in code:
 - every value must be *grounded*: its source quote must appear in the message (text/voice inputs),
 - dates must be real and in the future, measurements plausible, advance <= price.
@@ -20,6 +20,7 @@ from typing import Any
 import anthropic
 
 from seasonrush import config
+from seasonrush.gemini import GeminiClient
 from seasonrush.keys import api_key
 from seasonrush.models import Item, Order, Shop
 
@@ -31,7 +32,9 @@ class ExtractionError(RuntimeError):
     pass
 
 
-def make_client() -> anthropic.Anthropic | anthropic.AnthropicBedrockMantle:
+def make_client() -> anthropic.Anthropic | anthropic.AnthropicBedrockMantle | GeminiClient:
+    if config.LLM_PROVIDER == "gemini":
+        return GeminiClient(api_key("GEMINI_API_KEY"))
     if config.LLM_PROVIDER == "anthropic":
         return anthropic.Anthropic(
             api_key=api_key("ANTHROPIC_API_KEY"), timeout=config.CLAUDE_TIMEOUT_S, max_retries=2
