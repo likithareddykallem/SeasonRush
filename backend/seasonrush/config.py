@@ -35,14 +35,14 @@ TRANSCRIBE_TIMEOUT_S = float(os.environ.get("TRANSCRIBE_TIMEOUT_S", "180"))
 STACK_NAME = os.environ.get("SEASONRUSH_STACK", "SeasonRushStack")
 INBOX_BUCKET = os.environ.get("INBOX_BUCKET", "")  # else read from the stack output
 
-# Day 2: Lambda settings (set by the CDK stack).
+# Lambda settings (set by the CDK stack).
 SHOPS_TABLE = os.environ.get("SHOPS_TABLE", "seasonrush-shops")
 ORDERS_TABLE = os.environ.get("ORDERS_TABLE", "seasonrush-orders")
 STATE_MACHINE_ARN = os.environ.get("STATE_MACHINE_ARN", "")
 # Demo clock: TODAY=2026-12-17 replays the demo story on any day. Empty = real date in India.
 TODAY = os.environ.get("TODAY", "")
 
-# Day 3: morning plan + customer messages (short texts: low effort, short timeout, template fallback).
+# morning plan + customer messages (short texts: low effort, short timeout, template fallback).
 MESSAGE_MODEL = model_id(os.environ.get("MESSAGE_MODEL", EXTRACT_MODEL))
 # The morning plan is read aloud and nobody waits for it: use the better writer on Gemini.
 MORNING_MODEL = os.environ.get(

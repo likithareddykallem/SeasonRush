@@ -1,4 +1,4 @@
-"""IngestWorkflow steps (PLAN.md §2). Step Functions calls these through handlers/ingest.py;
+"""IngestWorkflow steps. Step Functions calls these through handlers/ingest.py;
 the local dev server runs them inline. Every step writes `stage` so the app can show progress:
 
     listening (audio) -> reading -> checking -> ready      (or failed, with a reason)
@@ -33,7 +33,7 @@ class Deps:
     transcribe: Callable[[str], dict] = lambda key: {}
     presign_put: Callable[[str, str], str] = lambda key, content_type: ""
     start_ingest: Callable[[dict], None] = lambda state: None
-    # Day 3: morning plan audio and customer messages
+    # morning plan audio and customer messages
     write_blob: Callable[[str, bytes, str], None] = lambda key, data, content_type: None
     presign_get: Callable[[str], str] = lambda key: ""
     speak: Callable[[str, str], bytes | None] = lambda text, lang: None  # Polly; None = no voice
@@ -155,7 +155,7 @@ def run_inline(deps: Deps, state: dict) -> None:
         )
 
 
-# --------------------------------------------------------------------------- morning plan (Day 3)
+# --------------------------------------------------------------------------- morning plan
 def run_morning(deps: Deps) -> dict:
     """Build today's plan text (Claude, template fallback), speak it with Polly if there is a voice
     for the shop's language, and save it. Runs at 07:00 IST (EventBridge Scheduler) or on demand."""

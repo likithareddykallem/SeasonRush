@@ -1,4 +1,4 @@
-// Interface text in Telugu, Hindi and English (PLAN.md §7: the tailor's language from day one).
+// Interface text in Telugu, Hindi and English (the tailor's language from day one).
 // Telugu and Hindi were written by us: ask a native speaker to read them once before the demo.
 
 export type Lang = "te" | "hi" | "en";

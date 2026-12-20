@@ -1,6 +1,6 @@
-"""HTTP API routes (PLAN.md §6). API Gateway HTTP API (payload v2) -> handlers/api.py -> handle().
+"""HTTP API routes. API Gateway HTTP API (payload v2) -> handlers/api.py -> handle().
 
-Day 2 routes:
+Routes:
     GET  /shop                    shop profile (seeded with the demo shop on first call)
     POST /uploads                 {filename, contentType} -> {key, url}  (presigned S3 PUT)
     POST /ingest                  {key} or {text} -> {orderId}  (starts IngestWorkflow)
@@ -9,7 +9,7 @@ Day 2 routes:
     POST /orders/{id}/confirm     save with the tailor's edits -> status confirmed
     POST /check                   {orderId, delivery_date} -> verdict for another date
 
-Day 3 routes:
+Routes:
     PUT  /shop                    settings: hours, helpers, buffer, language, item hours, preset
     GET  /today                   today's stitching list, trials, deliveries, money + morning plan
     POST /morning                 (re)build the morning plan now (async; poll GET /today)
@@ -228,7 +228,7 @@ def post_check(deps: Deps, event: dict) -> dict:
     return {"verdict": verdict_for(deps, rec.get("draft") or {}, oid, day.isoformat())}
 
 
-# ------------------------------------------------------------------------------ Day 3: daily use
+# ------------------------------------------------------------------------------ daily use
 def _order(deps: Deps, oid: str) -> Order:
     rec = _record(deps, oid)
     if rec.get("status") == "draft" or not rec.get("delivery_date"):

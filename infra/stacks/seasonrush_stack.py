@@ -1,8 +1,8 @@
-"""SeasonRushStack (PLAN.md §2).
+"""SeasonRushStack.
 
-Day 1: storage (inbox bucket + tables).
-Day 2: HTTP API -> api Lambda; IngestWorkflow state machine (Transcribe -> Claude -> capacity).
-Day 3: morning-plan Lambda (Claude summary + Polly audio) on an EventBridge Scheduler at 07:00 IST;
+storage (inbox bucket + tables).
+HTTP API -> api Lambda; IngestWorkflow state machine (Transcribe -> Claude -> capacity).
+morning-plan Lambda (Claude summary + Polly audio) on an EventBridge Scheduler at 07:00 IST;
        Claude also writes customer updates from the API Lambda.
 
 Context (-c key=value): pin=1234 (shared shop PIN), demoToday=2026-12-17 (demo clock),
@@ -59,7 +59,7 @@ class SeasonRushStack(cdk.Stack):
             cors=[
                 s3.CorsRule(
                     allowed_methods=[s3.HttpMethods.PUT, s3.HttpMethods.GET],
-                    allowed_origins=["*"],  # tighten to the Amplify domain on Day 3
+                    allowed_origins=["*"],  # uploads need a presigned URL anyway
                     allowed_headers=["*"],
                     max_age=3000,
                 )
@@ -84,7 +84,7 @@ class SeasonRushStack(cdk.Stack):
         orders = table("Orders", "seasonrush-orders", "shopId", "orderId")
         customers = table("Customers", "seasonrush-customers", "shopId", "phone")
 
-        # ------------------------------------------------------------------ Lambdas (Day 2)
+        # ------------------------------------------------------------------ Lambdas
         ctx = self.node.try_get_context
         deps = lambda_.LayerVersion(
             self,
@@ -199,7 +199,7 @@ class SeasonRushStack(cdk.Stack):
             tracing_enabled=True,
         )
 
-        # ------------------------------------------------------------------ Morning plan (Day 3)
+        # ------------------------------------------------------------------ Morning plan
         morning_fn = fn("Morning", "handlers.morning.handler", 120, 512)
         for t in (shops, orders):
             t.grant_read_write_data(morning_fn)

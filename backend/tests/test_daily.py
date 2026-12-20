@@ -1,4 +1,4 @@
-"""Day 3: today, morning plan, pulse, notify, status, progress, shop settings."""
+"""Today, morning plan, pulse, notify, status, progress, shop settings."""
 
 import json
 

@@ -1,4 +1,4 @@
-"""Words for people: the morning plan (for the tailor) and updates (for customers). PLAN.md §2.
+"""Words for people: the morning plan (for the tailor) and updates (for customers).
 
 Facts come from the deterministic plan. Claude only turns them into a few friendly sentences in
 Telugu, Hindi or English. If Claude is slow, refuses, or fails, a fixed template is used, so the

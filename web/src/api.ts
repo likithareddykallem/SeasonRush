@@ -1,4 +1,4 @@
-// Thin client for the Season Rush HTTP API (PLAN.md §6).
+// Thin client for the Season Rush HTTP API.
 
 export type Sourced<T> = { value: T | null; source: string | null };
 export type DraftItem = { type: string; qty: number; notes: string; source: string };

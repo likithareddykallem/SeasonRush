@@ -1,4 +1,4 @@
-"""Item catalogues: hours of work per piece. Replace with the real tailor's numbers (PLAN.md §0).
+"""Item catalogues: hours of work per piece. Replace with the real tailor's numbers.
 
 The engine is catalogue-driven, so the same app works for a Christmas home baker
 (hours of oven + decorating time per cake) by switching presets.

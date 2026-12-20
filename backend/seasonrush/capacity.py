@@ -1,4 +1,4 @@
-"""The "Can I really take this order?" engine (PLAN.md §3).
+"""The "Can I really take this order?" engine.
 
 Deterministic Python, no AI: the tailor and the judges must be able to trust and inspect it.
 

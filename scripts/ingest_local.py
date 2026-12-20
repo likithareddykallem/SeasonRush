@@ -1,4 +1,4 @@
-"""Day 1 Milestone: message -> draft order -> capacity verdict, from the terminal.
+"""Message -> draft order -> capacity verdict, from the terminal.
 
     python scripts/ingest_local.py eval/samples/te_sneha_blouse.txt
     python scripts/ingest_local.py ~/Downloads/voice-note.opus      # needs the deployed stack (S3 + Transcribe)

@@ -1,4 +1,4 @@
-"""Demo data: a busy Hyderabad tailor in wedding season (PLAN.md §8, Day 3 "seed a realistic dataset").
+"""Demo data: a busy Hyderabad tailor in wedding season.
 
 Tuned so that on the demo day (Thu 17 Dec 2026) a new designer blouse wanted on Tue 22 Dec does
 NOT fit, and a later date does. Replace the shop numbers with your real tailor's after the interview.

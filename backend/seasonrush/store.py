@@ -13,7 +13,7 @@ from typing import Any, Protocol
 
 from seasonrush.models import Item, Order, Shop
 
-SHOP_ID = "demo"  # single shop for the hackathon (PLAN.md: shared PIN, no Cognito)
+SHOP_ID = "demo"  # single shop for the hackathon (shared PIN, no Cognito)
 
 
 # ------------------------------------------------------------------------------------- conversions

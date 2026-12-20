@@ -1,4 +1,4 @@
-"""Messy message -> structured draft order (PLAN.md §4).
+"""Messy message -> structured draft order.
 
 One model call (Claude on Bedrock by default) with structured output (`output_config.format` + JSON schema), then
 deterministic post-checks in code:
