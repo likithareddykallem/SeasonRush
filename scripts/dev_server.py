@@ -67,8 +67,7 @@ def build_deps(fake: bool, real_today: bool) -> tuple[Deps, dict]:
         import boto3
         from seasonrush import config
         from seasonrush.extract import make_client
-        from seasonrush.keys import api_key
-        from seasonrush.stt_sarvam import transcribe_bytes
+        from seasonrush.stt import transcribe_hosted
         from seasonrush.transcribe import transcribe as aws_transcribe
 
         client = make_client()
@@ -87,8 +86,8 @@ def build_deps(fake: bool, real_today: bool) -> tuple[Deps, dict]:
             return r["AudioStream"].read()
 
         def transcribe(key):
-            if config.STT_PROVIDER == "sarvam":
-                return transcribe_bytes(blobs[key], key, api_key=api_key("SARVAM_API_KEY"))
+            if config.STT_PROVIDER != "transcribe":
+                return transcribe_hosted(blobs[key], key)
             from aws_helpers import inbox_bucket
 
             bucket, s3 = inbox_bucket(), boto3.client("s3", region_name=config.AWS_REGION)

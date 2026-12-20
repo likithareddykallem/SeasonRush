@@ -9,10 +9,9 @@ import boto3
 from botocore.config import Config
 
 from seasonrush import config
-from seasonrush.keys import api_key
 from seasonrush.pipeline import Deps
 from seasonrush.store import DynamoStore
-from seasonrush.stt_sarvam import transcribe_bytes
+from seasonrush.stt import transcribe_hosted
 from seasonrush.transcribe import transcribe
 
 
@@ -56,8 +55,8 @@ def build() -> Deps:
         return _s3().get_object(Bucket=bucket, Key=key)["Body"].read()
 
     def run_transcribe(key: str) -> dict:
-        if config.STT_PROVIDER == "sarvam":
-            return transcribe_bytes(read_blob(key), key, api_key=api_key("SARVAM_API_KEY"))
+        if config.STT_PROVIDER != "transcribe":
+            return transcribe_hosted(read_blob(key), key)
         return transcribe(
             bucket,
             key,

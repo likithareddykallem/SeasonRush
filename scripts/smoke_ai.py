@@ -1,6 +1,6 @@
-"""Check the configured Claude and speech-to-text providers with real calls (costs a few paise).
+"""Check the configured AI and speech-to-text providers with real calls (free on Gemini's free tier).
 
-python scripts/smoke_ai.py                       # Claude + a Hindi voice note made with Polly
+python scripts/smoke_ai.py                       # a Telugu text + a Hindi voice note made with Polly
 python scripts/smoke_ai.py --voice note.opus     # your own voice note (Telugu, Hindi or English)
 """
 
@@ -45,10 +45,10 @@ def main() -> int:
     ap.add_argument("--voice", help="a voice note file instead of the Polly one")
     a = ap.parse_args()
     bad = 0
-    print(f"Claude: {config.LLM_PROVIDER} {config.EXTRACT_MODEL}")
+    print(f"AI: {config.LLM_PROVIDER} {config.EXTRACT_MODEL}")
     try:
         read((ROOT / "eval/samples/te_sneha_blouse.txt").read_text(encoding="utf-8"), "text")
-        print("✅ Claude reads a Telugu message")
+        print("✅ reads a Telugu message")
     except Exception as e:  # noqa: BLE001 - report every provider, then exit 1
         bad += 1
         print(f"❌ {type(e).__name__}: {str(e)[:300]}")

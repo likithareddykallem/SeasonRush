@@ -20,11 +20,10 @@ def transcribe_file(path) -> dict:
     """Voice note on disk -> transcript, with whichever speech-to-text provider is configured."""
     from seasonrush.transcribe import transcribe, upload_key
 
-    if config.STT_PROVIDER == "sarvam":
-        from seasonrush.keys import api_key
-        from seasonrush.stt_sarvam import transcribe_bytes
+    if config.STT_PROVIDER != "transcribe":
+        from seasonrush.stt import transcribe_hosted
 
-        return transcribe_bytes(path.read_bytes(), path.name, api_key=api_key("SARVAM_API_KEY"))
+        return transcribe_hosted(path.read_bytes(), path.name)
     bucket, key = inbox_bucket(), upload_key(path.name)
     s3 = boto3.client("s3", region_name=config.AWS_REGION)
     s3.upload_file(str(path), bucket, key)

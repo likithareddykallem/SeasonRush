@@ -21,6 +21,7 @@ import _bootstrap  # noqa: F401
 import anthropic
 from seasonrush import config
 from seasonrush.extract import ExtractionError, extract_order, make_client
+from seasonrush.gemini import GeminiError
 from seasonrush.seed import DEMO_TODAY, demo_shop
 from seasonrush.transcribe import MEDIA_FORMATS
 
@@ -118,8 +119,8 @@ def main() -> int:
             print(f"✗ {name}: {e}")
             rows.append((name, path.suffix, None, str(e)))
             continue
-        except (anthropic.APIStatusError, anthropic.APIConnectionError) as e:
-            print(f"Claude call failed ({config.LLM_PROVIDER}): {e}. Run scripts/smoke_ai.py first.")
+        except (anthropic.APIStatusError, anthropic.APIConnectionError, GeminiError) as e:
+            print(f"Model call failed ({config.LLM_PROVIDER}): {e}. Run scripts/smoke_ai.py first.")
             return 1
         times.append(time.time() - t0)
         res = score(draft, exp)

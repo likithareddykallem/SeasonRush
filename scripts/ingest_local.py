@@ -20,6 +20,7 @@ import anthropic
 from seasonrush import config
 from seasonrush.capacity import check_new_order, explain
 from seasonrush.extract import ExtractionError, extract_order, make_client, to_order
+from seasonrush.gemini import GeminiError
 from seasonrush.seed import DEMO_TODAY, demo_orders, demo_shop
 from seasonrush.transcribe import MEDIA_FORMATS
 
@@ -77,6 +78,9 @@ def main() -> int:
         )
     except ExtractionError as e:
         print(f"❌ {e}")
+        return 1
+    except GeminiError as e:
+        print(f"❌ Gemini: {e}")
         return 1
     except anthropic.APIStatusError as e:
         print(f"❌ Claude ({config.LLM_PROVIDER}) returned HTTP {e.status_code}: {e.message}")

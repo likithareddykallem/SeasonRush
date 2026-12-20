@@ -12,7 +12,7 @@ from seasonrush import config
 
 def main() -> int:
     ssm = boto3.client("ssm", region_name=config.AWS_REGION)
-    for name in ("SARVAM_API_KEY", "ANTHROPIC_API_KEY"):
+    for name in ("GEMINI_API_KEY", "SARVAM_API_KEY", "ANTHROPIC_API_KEY"):
         value = os.environ.get(name, "").strip()
         if not value:
             print(f"-  {name}: not in .env, skipped")
