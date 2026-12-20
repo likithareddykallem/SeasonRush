@@ -71,7 +71,7 @@ def generate(
     schema: dict | None = None,
     effort: str = "low",
     max_tokens: int = 8000,
-    timeout: float = 60,
+    timeout: float = 40,
     rounds: int = 2,
     post: Post = _post,
     sleep: Callable[[float], None] = time.sleep,
@@ -144,7 +144,7 @@ def _parts(content: str | list[dict]) -> list[dict]:
 
 
 class GeminiClient:
-    def __init__(self, api_key: str, timeout: float = 60, rounds: int = 2, post: Post = _post):
+    def __init__(self, api_key: str, timeout: float = 40, rounds: int = 2, post: Post = _post):
         self._key, self._timeout, self._rounds, self._post = api_key, timeout, rounds, post
         self.messages = self
 

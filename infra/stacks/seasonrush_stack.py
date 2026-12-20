@@ -223,7 +223,7 @@ class SeasonRushStack(cdk.Stack):
         api_fn.add_environment("STATE_MACHINE_ARN", workflow.state_machine_arn)
         api_fn.add_environment("SHOP_PIN", ctx("pin") or "")
         api_fn.add_environment("MORNING_FUNCTION", morning_fn.function_name)
-        api_fn.add_environment("MESSAGE_TIMEOUT_S", "10")  # stay inside API Gateway's 29 s
+        api_fn.add_environment("MESSAGE_TIMEOUT_S", "8")  # three models must stay inside API Gateway's 29 s
         for t in (shops, orders):
             t.grant_read_write_data(api_fn)
         inbox.grant_put(api_fn)  # presigned PUT URLs are signed with this role

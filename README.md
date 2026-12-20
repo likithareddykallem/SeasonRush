@@ -143,7 +143,7 @@ node e2e/app.e2e.mjs                       # 11 Playwright checks (needs dev_ser
 - No real customer data in this repository (`eval/private/` is gitignored).
 
 ## Honest limitations
-- **Free AI limits:** Gemini's free tier caps how many requests we can make. If one model is busy the app tries a second one; if both are, the order shows an error and can be retried.
+- **Free AI limits:** Gemini's free tier caps how many requests we can make. If one model is busy the app tries the next one; if all three are, the order shows an error and can be retried.
 - **No Telugu voice in Amazon Polly** (as of Dec 2026), so Telugu shops get the morning plan as text. Hindi and English get audio.
 - **WhatsApp:** no WhatsApp Business API (it needs Meta business approval). Messages come in through the phone's Share button and go out through `wa.me` click-to-chat links; the tailor taps Send.
 - **Share from WhatsApp works on Android** (Chrome's Web Share Target). On iPhone, use 🎙️ record, 📎 upload or ⌨️ paste in the app.
@@ -160,7 +160,7 @@ Claude Code wrote most of this codebase with us: it ran the tests, the CDK synth
 |---|---|---|
 | `LLM_PROVIDER` | `bedrock` | `gemini` in the submitted version; also `anthropic` |
 | `STT_PROVIDER` | `transcribe` | `gemini` in the submitted version; also `sarvam` |
-| `GEMINI_MODELS` | `gemini-3.5-flash-lite,gemini-3.6-flash` | Gemini models, tried in order |
+| `GEMINI_MODELS` | `gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-3.6-flash` | Gemini models, tried in order |
 | `BEDROCK_REGION` | `us-east-1` | Region where Claude is enabled on Bedrock |
 | `SEASONRUSH_REGION` | `AWS_REGION` or `ap-south-1` | Region for S3, DynamoDB, Transcribe, Polly |
 | `EXTRACT_MODEL` | `anthropic.claude-opus-5-5` | Bedrock model ID for extraction |

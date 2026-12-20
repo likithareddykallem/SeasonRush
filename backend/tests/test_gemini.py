@@ -77,8 +77,8 @@ def test_all_models_busy():
 
 
 def test_message_calls_stay_inside_the_api_time_limit():
-    post = Post(error(503), error(503))
-    c = GeminiClient("k", post=post).with_options(timeout=10, max_retries=1)
+    post = Post(*[error(503)] * 3)
+    c = GeminiClient("k", post=post).with_options(timeout=8, max_retries=1)
     with pytest.raises(RateLimitError):
         c.messages.create(model="gemini-3.6-flash", max_tokens=9, messages=[{"role": "user", "content": "x"}])
     assert sum(call[3] for call in post.calls) < 29
