@@ -12,7 +12,8 @@ backend/seasonrush/   Python package (Lambdas import from here on Day 2)
   extract.py          Claude structured extraction + post_check() grounding/plausibility
   extract_prompt.md   system prompt for extraction
   transcribe.py       Amazon Transcribe batch with language identification
-  stt_sarvam.py       Plan B speech-to-text (STT_PROVIDER=sarvam); keys.py reads API keys. See docs/PLAN_B.md
+  gemini.py           Free Plan B: GeminiClient (same messages.create call as Claude) + voice notes. See docs/PLAN_B.md
+  stt.py, stt_sarvam.py  speech-to-text outside AWS (STT_PROVIDER=gemini|sarvam); keys.py reads API keys
   seed.py             demo shop + 27 busy-season orders (demo day 2026-12-17)
   store.py            Shop/Order <-> DynamoDB items; MemoryStore for tests and the dev server
   pipeline.py         IngestWorkflow steps (transcribe, extract, check, fail) + Deps
