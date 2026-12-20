@@ -120,7 +120,7 @@ cd web && npm run build && cd ../infra
 npx aws-cdk@2 deploy SeasonRushStack -c pin=1234 -c demoToday=2026-12-17
 cd .. && python scripts/seed_demo.py --reset && python scripts/smoke_api.py --pin 1234
 ```
-Open the printed `AppUrl` in Chrome on Android, enter the PIN in Settings, then **Add to home screen**. After that, Season Rush appears in WhatsApp's Share menu. Full walkthrough: [`TEAMMATE_SETUP.md`](TEAMMATE_SETUP.md).
+Open the printed `AppUrl` in Chrome on Android, enter the PIN in Settings, then **Add to home screen**. After that, Season Rush appears in WhatsApp's Share menu. Phone and laptop test steps: [`TEAMMATE_SETUP.md`](TEAMMATE_SETUP.md).
 
 **Tests:**
 ```bash

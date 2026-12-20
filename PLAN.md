@@ -232,7 +232,7 @@ Write interface text in the tailor's language from day one; build a Telugu/Hindi
 
 **Milestone 2:** share a voice note from WhatsApp on a real Android phone → the draft order appears with a capacity verdict.
 
-### Day 3 (Dec 19): ✅ code done (morning plan + Polly, notify, Today/Orders/Calendar/Settings screens, 13-message eval set); see TEAMMATE_SETUP §9
+### Day 3 (Dec 19): ✅ code done (morning plan + Polly, notify, Today/Orders/Calendar/Settings screens, 13-message eval set)
 | A | B |
 |---|---|
 | Morning plan: EventBridge Scheduler → plan → Claude summary → Polly audio | Today, Orders and Settings screens; Telugu/Hindi/English interface text |
