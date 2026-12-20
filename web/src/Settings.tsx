@@ -28,6 +28,18 @@ export function Settings({ lang, setLang, shop, onSaved, onError }: Props) {
     new Intl.DateTimeFormat(`${lang}-IN`, { weekday: "short" }).format(new Date(2026, 11, 14 + i)),
   );
 
+  /** The morning plan is written and spoken in the shop's language, so it follows this choice. */
+  async function pickLang(l: Lang) {
+    setLang(l);
+    if (!form) return;
+    try {
+      await api.saveShop({ language: l });
+      set("language", l);
+    } catch (e) {
+      onError(e);
+    }
+  }
+
   async function saveShop(preset?: "tailor" | "baker") {
     if (!form) return;
     try {
@@ -58,7 +70,7 @@ export function Settings({ lang, setLang, shop, onSaved, onError }: Props) {
             <button
               key={l.id}
               type="button"
-              onClick={() => setLang(l.id)}
+              onClick={() => pickLang(l.id)}
               className={`rounded-xl px-2 py-4 text-lg font-semibold ${lang === l.id ? "bg-orange-900 text-white" : "bg-stone-100"}`}
             >
               {l.name}

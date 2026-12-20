@@ -273,7 +273,7 @@ export function DraftCard({ rec, shop, lang, onSaved, onError }: Props) {
 
       <div className="sticky bottom-20 space-y-2 bg-orange-50/95 py-2">
         {/* Only offer a reply for a date the calendar says works: never promise an impossible date. */}
-        {phone && delivery && verdict?.fits && verdict.requested_date === delivery && (
+        {delivery && verdict?.fits && verdict.requested_date === delivery && (
           <a
             href={waLink(phone, reply)}
             target="_blank"
