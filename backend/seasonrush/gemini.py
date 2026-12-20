@@ -178,17 +178,18 @@ class GeminiClient:
 
 # ------------------------------------------------------------------------------- voice notes
 TRANSCRIBE_PROMPT = """Write down exactly what is said in this voice note to an Indian tailor shop.
-The speaker uses Telugu, Hindi or English, often mixed. Use Telugu script for Telugu and Devanagari for
-Hindi. Do not translate, summarise, correct or add anything. Keep numbers, sizes, dates and names as spoken.
-`language` is the main language. If there is no clear speech, return an empty transcript."""
+The speaker uses Telugu, Hindi or English, often mixed. First decide `language`, the main language.
+Then write the whole transcript in that one language's script: only Telugu letters for Telugu, only
+Devanagari for Hindi, only Latin for English. Borrowed English words (blouse, advance, GPay) go in the same
+script. Never put Devanagari letters in a Telugu transcript. Write numbers as digits 0-9. Do not translate, summarise, correct or add anything. Keep names as spoken. If there is no clear speech, return an empty transcript."""
 LANGUAGE_CODES = {"te": "te-IN", "hi": "hi-IN", "en": "en-IN", "other": None}
 TRANSCRIPT_SCHEMA = {
     "type": "object",
     "properties": {
-        "transcript": {"type": "string"},
         "language": {"type": "string", "enum": list(LANGUAGE_CODES)},
+        "transcript": {"type": "string"},
     },
-    "required": ["transcript", "language"],
+    "required": ["language", "transcript"],
     "additionalProperties": False,
 }
 

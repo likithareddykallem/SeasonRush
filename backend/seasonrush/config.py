@@ -10,7 +10,9 @@ LLM_PROVIDER = os.environ.get("LLM_PROVIDER", "bedrock")  # bedrock | gemini | a
 STT_PROVIDER = os.environ.get("STT_PROVIDER", "transcribe")  # transcribe | gemini | sarvam
 SARVAM_MODEL = os.environ.get("SARVAM_MODEL", "saaras:v4")
 # Free tier (checked Dec 2026). Tried in order, the fast one first (3 s, not 16 s): each model has its own free limit.
-GEMINI_MODELS = os.environ.get("GEMINI_MODELS", "gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-3.6-flash").split(",")
+GEMINI_MODELS = os.environ.get(
+    "GEMINI_MODELS", "gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-3.6-flash"
+).split(",")
 KEYS_PREFIX = os.environ.get("KEYS_PREFIX", "")  # SSM path for API keys, set in Lambda
 
 
